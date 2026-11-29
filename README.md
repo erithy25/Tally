@@ -7,7 +7,7 @@ Ausfällen neu verteilen, jede Entscheidung mit Grund ins Logbuch schreiben.
 Gedacht für Orte ohne verlässliches Netz: eine Mars-Basis (4 bis 24 Minuten Funkverzögerung je Richtung),
 auf der Erde Minen, Schiffe, Bohrinseln und große Lager.
 
-**Stand: Phase 0 bis 2 abgeschlossen** (von 0 bis 5). Es gibt die simulierte Anlage mit 5 Robotern und
+**Stand: Phase 0 bis 2b abgeschlossen** (von 0 bis 5). Es gibt die simulierte Anlage mit 5 Robotern und
 2 Menschen und den Einsatzleiter mit Ausfallerkennung, Neuvergabe und Logbuch. Es fehlen noch: Eingabe in
 normaler Sprache, Erlaubnis-Abfrage und der Bildschirm. Alles ist reine Simulation, es gibt keine
 Hardware-Anbindung.
@@ -43,6 +43,7 @@ dokumentiert, auch wenn es negativ ist.
 | 0 Fundament | Künstliche Uhr aus Kortyn als Paket `simclock` herauslösen | [vorab](docs/phasen/phase-0-vorab.md) | [Ergebnis](docs/phasen/phase-0-ergebnis.md): 4 von 4 bestätigt |
 | 1 Welt | Karte, 5 Roboter, 2 Menschen, Nachrichten angelehnt an VDA 5050 3.0.0 | [vorab](docs/phasen/phase-1-vorab.md) | [Ergebnis](docs/phasen/phase-1-ergebnis.md): 6 von 6 bestätigt |
 | 2 Einsatzleiter | Zuteilung, Ausfallerkennung, Neuvergabe, Logbuch | [vorab](docs/phasen/phase-2-vorab.md) | [Ergebnis](docs/phasen/phase-2-ergebnis.md): 5 bestätigt, 1 zur Hälfte widerlegt |
+| 2b Nachbesserung | Zweite Zufahrt je Stellplatz, Vorrang für verwaiste Aufgaben | [vorab](docs/phasen/phase-2b-vorab.md) | [Ergebnis](docs/phasen/phase-2b-ergebnis.md): 6 von 6 bestätigt; Eingriffe durch Menschen 62 → 55 von 100 |
 | 3 Sprache | Ziel in normaler Sprache zerlegen (lokales Modell über Ollama), Erlaubnis bei riskanten Schritten | offen | offen |
 | 4 Bildschirm | Karte, Aufgabenliste, Logbuch | offen | offen |
 | 5 Abnahme | Ein Test je MVP-Kriterium, Beweis für Offline-Betrieb | offen | offen |
@@ -67,7 +68,7 @@ dokumentiert, auch wenn es negativ ist.
 uv run pytest
 ```
 
-Die Testsuite braucht rund 2,5 Minuten, weil die Abnahmetests je Phase 100 Läufe messen.
+Die Testsuite braucht rund 4,5 Minuten, weil die Abnahmetests je Phase 100 Läufe messen.
 
 ```bash
 uv run ruff check . && uv run ruff format --check . && uv run mypy

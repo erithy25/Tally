@@ -128,3 +128,10 @@ uv run python -m tally.experiments.phase2
 ```bash
 uv run tally demo --seed 7
 ```
+
+## Nachtrag vom 2026-11-29: Phase 2b
+
+Die beiden ersten Punkte aus "Folgen für die nächsten Phasen" sind umgesetzt und gemessen: zweite Zufahrt je
+Stellplatz und Vorrang für verwaiste Aufgaben. Läufe mit Eingriff: 62 → 55. Siehe
+[phase-2b-ergebnis.md](phase-2b-ergebnis.md). Die Zahlen oben beschreiben den Stand davor; er lässt sich mit
+`build_mission(..., second_access=False, prefer_orphans=False)` weiterhin exakt nachstellen.

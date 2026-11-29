@@ -69,3 +69,10 @@ uv run pytest tests/test_phase1_acceptance.py
 - Die Verzögerung bis zur Erkennung eines stummen Ausfalls liegt bei 6,5 bis 7,5 s. Das vorab festgelegte
   Limit von 8 s für den Einsatzleiter ist damit knapp, aber erreichbar.
 - Ein Roboter, der beim Fahren ausfällt, blockiert zwei Knoten. Der Einsatzleiter muss beide sperren.
+
+## Nachtrag vom 2026-11-29: Nachmessung auf der neuen Karte
+
+In Phase 2b bekam jeder Stellplatz eine zweite Zufahrt und Ausfahrt, und der Zufallsfahrer eine einfache
+Reservierungsregel. Alle sechs Kriterien dieser Phase wurden mit denselben 100 Startwerten neu gemessen und
+gelten weiter (0 Doppelbelegungen bei 18 244 Fahrten). Die Gegenüberstellung steht in
+[phase-2b-ergebnis.md](phase-2b-ergebnis.md). Die Zahlen oben beschreiben die alte Karte.

@@ -1,6 +1,8 @@
 """Phase 2 acceptance: the criteria H2.1 to H2.6 of docs/phasen/phase-2-vorab.md, measured over 100 seeds.
 
-The numbers come from ``tally.experiments.phase2.measure``, the same function the report uses.
+The numbers come from ``tally.experiments.phase2.measure``, the same function the report uses. Since phase 2b
+the default map has a second access per bay and orphaned tasks are allocated first; the criteria are the
+unchanged ones of phase 2 (the phase-2 state itself is re-measured in test_phase2b_acceptance.py).
 """
 
 from __future__ import annotations
@@ -13,7 +15,6 @@ import pytest
 
 from tally.experiments.phase2 import REASSIGN_WITHIN_S, measure, summarize
 
-SEEDS = range(100)
 _DIGEST_CODE = (
     "from tally.experiments.phase2 import fingerprint\n"
     "from tally.mission import build_mission\n"
@@ -24,8 +25,8 @@ _DIGEST_CODE = (
 
 
 @pytest.fixture(scope="module")
-def runs():
-    return [measure(seed) for seed in SEEDS]
+def runs(measured_runs):
+    return measured_runs("C")  # the current default: second access per bay, orphaned tasks first
 
 
 @pytest.fixture(scope="module")
@@ -77,7 +78,8 @@ def test_h2_2_no_task_is_left_hanging(runs, summary):
 @pytest.mark.xfail(
     strict=True,
     reason="H2.2, second half, fails as pre-registered: a reopened task is reassigned when a robot becomes "
-    "free, which can take longer than 2 s while all capable robots are busy (see phase-2-ergebnis.md)",
+    "free, which can take longer than 2 s while all capable robots are busy (see phase-2-ergebnis.md; "
+    "since phase 2b it is 21 of 22 instead of 10 of 17, still not all)",
 )
 def test_h2_2_every_reassignment_happens_within_two_seconds(summary):
     h2_2 = summary["h2_2"]

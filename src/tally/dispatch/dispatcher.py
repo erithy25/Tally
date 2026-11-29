@@ -7,7 +7,8 @@ bus (robot ``state``, ``connection`` and ``visualization``, the people's state) 
 All rules are fixed and can be recomputed by hand:
 
 * **Allocation.** Among all pairs of a ready task and a free, capable robot, the pair with the shortest
-  travel time to the task's first stop wins (ties: older task, then robot id). Repeat until nothing fits.
+  travel time to the task's first stop wins (ties: older task, then robot id). Orphaned tasks (their robot
+  broke down) go first. Repeat until nothing fits.
 * **Bays.** A bay is reserved for one robot from the moment it is sent there until it has left, so two
   robots are never sent to the same bay at once.
 * **Breakdown.** A robot counts as broken down when the broker reports its connection as broken, when it
@@ -125,6 +126,7 @@ class Dispatcher:
         state_timeout_s: float = 12.0,
         tick_s: float = 1.0,
         handle_failures: bool = True,
+        prefer_orphans: bool = True,
     ) -> None:
         self._sim = sim
         self._bus = bus
@@ -140,6 +142,7 @@ class Dispatcher:
         self.meldungen: list[LogEntry] = []
         self.state_timeout_s = state_timeout_s
         self.handle_failures = handle_failures
+        self.prefer_orphans = prefer_orphans
         self._tick_s = tick_s
         self._order_counter = 0
         self._decide_pending = False
@@ -586,7 +589,7 @@ class Dispatcher:
             ready = self.board.ready()
             if not ready:
                 return
-            options: list[tuple[float, int, str, Task, RobotView, Plan]] = []
+            options: list[tuple[int, float, int, str, Task, RobotView, Plan]] = []
             for position, task in enumerate(ready):
                 problem = self._permanent_problem(task)
                 if problem is not None:
@@ -599,15 +602,16 @@ class Dispatcher:
                         continue
                     plan = self._plan(task, view, loaded=False)
                     if plan is not None:
-                        options.append((plan.eta_s, position, view.serial, task, view, plan))
+                        rank = 0 if self.prefer_orphans and task.earlier_robots else 1
+                        options.append((rank, plan.eta_s, position, view.serial, task, view, plan))
             if not options:
                 return
-            options.sort(key=lambda option: option[:3])
-            _, _, _, task, view, plan = options[0]
+            options.sort(key=lambda option: option[:4])
+            task, view, plan = options[0][4:]
             rivals = sorted(
-                (option for option in options if option[3] is task), key=lambda option: (option[0], option[2])
+                (option for option in options if option[4] is task), key=lambda option: (option[1], option[3])
             )
-            self._assign(task, view, plan, [(option[4], option[5]) for option in rivals])
+            self._assign(task, view, plan, [(option[5], option[6]) for option in rivals])
 
     def _assign(self, task: Task, view: RobotView, plan: Plan, rivals: list[tuple[RobotView, Plan]]) -> None:
         capability = CAPABILITY_NAMES.get(task.capability, task.capability)
@@ -640,6 +644,8 @@ class Dispatcher:
             before = self.robots[task.earlier_robots[-1]].name
             kind = EntryKind.NEUVERGABE
             text = f"{task.id} ({task.title}) neu vergeben an {view.name}, vorher {before}"
+            if self.prefer_orphans:
+                grund = f"verwaiste Aufgaben Vorrang haben und {grund}"
         else:
             kind = EntryKind.ZUTEILUNG
             text = f"{task.id} ({task.title}) geht an {view.name}"

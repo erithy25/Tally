@@ -127,11 +127,29 @@ def test_task_of_a_robot_that_breaks_down_before_loading_is_given_to_another_rob
         mission.scene.trace.of_kind("robot_failed")[0]["blocks"]
     )  # exactly the truly blocked nodes
     assert dispatcher.meldungen == []
-    # Mule 1's own parking spot P3 can no longer be entered (O14 is closed): it parks on a spare one
+    # O14, the first way into Mule 1's parking spot P3, is closed: it gets home through the second one
+    parked = [e for e in dispatcher.logbook.of_kind(EntryKind.PARKEN) if e.robot == "mule-1"]
+    assert parked[-1].text == "Mule 1 fährt auf seinen Parkplatz P3"
+    assert mission.scene.world.entities["mule-1"].node == "P3"
+    assert again.grund.startswith("verwaiste Aufgaben Vorrang haben und er ")
+    _checks_pass(mission)
+
+
+def test_with_single_access_bays_a_robot_cut_off_from_its_own_spot_parks_on_a_spare_one():
+    mission = _mission(
+        Failure("atlas-2", 10.0, FailureKind.SILENT), second_access=False, prefer_orphans=False
+    )
+    mission.run_until_done()
+    dispatcher = mission.dispatcher
+    assert mission.scene.site.map_id == "basis-alpha-single-access"
+    (again,) = dispatcher.logbook.of_kind(EntryKind.NEUVERGABE)
+    assert (again.task, again.robot) == ("T4", "mule-1")
+    assert again.grund.startswith("er als einziger freier Roboter")  # no priority rule in the old allocation
     parked = [e for e in dispatcher.logbook.of_kind(EntryKind.PARKEN) if e.robot == "mule-1"]
     assert parked[-1].text == "Mule 1 fährt auf den freien Parkplatz P2 statt auf seinen eigenen P3"
     assert parked[-1].grund.endswith("und P3 wegen einer Sperrung nicht mehr nutzbar ist")
-    assert mission.scene.site.node(mission.scene.world.entities["mule-1"].node).kind.value == "park"
+    assert mission.scene.world.entities["mule-1"].node == "P2"
+    assert len(mission.scene.world.items_in_zone("Lager")) == 8
     _checks_pass(mission)
 
 

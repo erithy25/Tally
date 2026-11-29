@@ -77,9 +77,21 @@ def _watch_allocations(mission: Mission) -> list[dict[str, Any]]:
 
 
 def measure(
-    seed: int, *, with_failure: bool = True, handle_failures: bool = True, max_s: float = MAX_S
+    seed: int,
+    *,
+    with_failure: bool = True,
+    handle_failures: bool = True,
+    max_s: float = MAX_S,
+    second_access: bool = True,
+    prefer_orphans: bool = True,
 ) -> dict[str, Any]:
-    mission = build_mission(seed, with_failure=with_failure, handle_failures=handle_failures)
+    mission = build_mission(
+        seed,
+        with_failure=with_failure,
+        handle_failures=handle_failures,
+        second_access=second_access,
+        prefer_orphans=prefer_orphans,
+    )
     allocation_checks = _watch_allocations(mission)
     end = mission.run_until_done(max_s)
     dispatcher, scene = mission.dispatcher, mission.scene

@@ -12,9 +12,13 @@ Layout (not to scale; y grows downwards as on a screen)::
       P2  P1   W-A   L-C  L-B  L-A
              Werkstatt     Lager
 
-Both lanes run clockwise; a robot can change lanes at every node. Every bay is entered from one outer-lane
-node and left to the next one, so robots never meet head-on. People walk on a footpath outside the lanes and
-reach the bays of the halls, the store, the workshop and the airlock from there.
+Both lanes run clockwise; a robot can change lanes at every node, so robots never meet head-on on a lane.
+Every bay hangs between two neighbouring outer-lane nodes and is joined to each of them by a short spur. With
+``second_access`` (the default since phase 2b) both spurs can be driven in both directions: a bay can be
+entered and left through either one, so a robot lying on one of the two lane nodes does not cut the bay off.
+Without it (the layout of phases 1 and 2) a bay is entered from the node before it and left to the node after
+it only. People walk on a footpath outside the lanes and reach the bays of the halls, the store, the workshop
+and the airlock from there.
 """
 
 from __future__ import annotations
@@ -70,7 +74,7 @@ def _outward(gap: int, offset_m: float) -> tuple[float, float]:
     return round(mx + dx / norm * offset_m, 3), round(my + dy / norm * offset_m, 3)
 
 
-def basis_alpha() -> SiteMap:
+def basis_alpha(second_access: bool = True) -> SiteMap:
     nodes: list[Node] = []
     for index, (x, y) in enumerate(_OUTER):
         nodes.append(Node(f"O{index}", x, y, NodeKind.RING))
@@ -99,8 +103,12 @@ def basis_alpha() -> SiteMap:
         edges.append(edge(f"O{index}", f"I{following}", User.ROBOT))
         edges.append(edge(f"I{index}", f"O{following}", User.ROBOT))
     for gap, (bay_id, _zone, _kind, people) in sorted(_BAYS.items()):
-        edges.append(edge(f"O{gap}", bay_id, User.ROBOT))
-        edges.append(edge(bay_id, f"O{(gap + 1) % RING_SIZE}", User.ROBOT))
+        before, after = f"O{gap}", f"O{(gap + 1) % RING_SIZE}"
+        edges.append(edge(before, bay_id, User.ROBOT))
+        edges.append(edge(bay_id, after, User.ROBOT))
+        if second_access:
+            edges.append(edge(after, bay_id, User.ROBOT))
+            edges.append(edge(bay_id, before, User.ROBOT))
         if people:
             walk = walk_node_of(bay_id)
             edges.append(
@@ -114,4 +122,5 @@ def basis_alpha() -> SiteMap:
         there = walk_node_of(walk_order[(position + 1) % len(walk_order)])
         edges.append(edge(here, there, User.HUMAN))
         edges.append(edge(there, here, User.HUMAN))
-    return SiteMap("basis-alpha", "Basis Alpha", nodes, edges)
+    map_id = "basis-alpha" if second_access else "basis-alpha-single-access"
+    return SiteMap(map_id, "Basis Alpha", nodes, edges)

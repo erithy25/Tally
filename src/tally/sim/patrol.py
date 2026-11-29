@@ -1,8 +1,8 @@
 """A stand-in for fleet control that only keeps robots moving (phase 1, before the dispatcher exists).
 
-Whenever a robot is idle it gets an order to a randomly chosen bay. There is no task logic, no failure
-handling and no traffic planning; robots queue behind whatever blocks them. It exists so that movement,
-messages and failures can be tested without the real dispatcher.
+Whenever a robot is idle it gets an order to a randomly chosen bay that no other robot stands in or is heading
+for. There is no task logic and no failure handling; robots queue behind whatever blocks them. It exists so
+that movement, messages and failures can be tested without the real dispatcher.
 """
 
 from __future__ import annotations
@@ -58,6 +58,8 @@ class Patrol:
         self._seed = seed
         self._sent: dict[str, int] = {}
         self._waiting_for: dict[str, str] = {}  # serial number -> order id not yet seen in a state
+        self._heading_for: dict[str, str] = {}  # serial number -> bay it was last sent to
+        self._at: dict[str, str] = {}  # serial number -> node it last reported
         self._destinations = sorted(node.id for node in site.nodes.values() if node.kind is NodeKind.BAY)
         self.orders_sent = 0
 
@@ -70,6 +72,7 @@ class Patrol:
             return
         manufacturer, serial_number, _ = parsed
         state = State.from_wire(payload)
+        self._at[serial_number] = state.last_node_id
         pending = self._waiting_for.get(serial_number)
         if pending is not None:
             if state.order_id != pending:
@@ -79,10 +82,16 @@ class Patrol:
             return
         count = self._sent.get(serial_number, 0)
         rng = stream_rng(self._seed, "patrol", serial_number, count)
-        candidates = [node for node in self._destinations if node != state.last_node_id]
-        route = self._site.route(state.last_node_id, rng.choice(candidates), User.ROBOT)
+        taken = {node for other, node in self._heading_for.items() if other != serial_number}
+        taken |= {node for other, node in self._at.items() if other != serial_number}
+        candidates = [node for node in self._destinations if node != state.last_node_id and node not in taken]
+        if not candidates:
+            return
+        destination = rng.choice(candidates)
+        route = self._site.route(state.last_node_id, destination, User.ROBOT)
         if route is None:
             return
+        self._heading_for[serial_number] = destination
         order = order_for_route(
             route,
             order_id=f"patrol-{serial_number}-{count}",

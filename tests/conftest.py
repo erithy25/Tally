@@ -8,6 +8,8 @@ from typing import Any
 import jsonschema
 import pytest
 
+from tally.experiments.phase2 import measure
+from tally.experiments.phase2b import VARIANTS
 from tally.vda5050.schemas import SCHEMA_NAMES, load_schema
 
 
@@ -27,3 +29,20 @@ def schema_errors() -> Callable[[Iterable[Mapping[str, Any]]], list[str]]:
         return problems
 
     return check
+
+
+@pytest.fixture(scope="session")
+def measured_runs() -> Callable[[str], list[dict[str, Any]]]:
+    """The 100 measured missions (seeds 0 to 99) of a variant of ``tally.experiments.phase2b.VARIANTS``.
+
+    "C" is the current default (second access per bay, orphaned tasks first), "A" the state of phase 2.
+    Each variant is measured once per test session, however many tests ask for it.
+    """
+    cache: dict[str, list[dict[str, Any]]] = {}
+
+    def get(variant: str) -> list[dict[str, Any]]:
+        if variant not in cache:
+            cache[variant] = [measure(seed, **VARIANTS[variant]) for seed in range(100)]
+        return cache[variant]
+
+    return get

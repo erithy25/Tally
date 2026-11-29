@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from tally.dispatch.dispatcher import Dispatcher, Goal
 from tally.scenario import DEFAULT_FLEET, Scenario, build_scenario
 from tally.sim.failures import Failure, random_failure
+from tally.world.sites import basis_alpha
 
 STANDARD_GOAL = ("Halle 2", "Lager")
 
@@ -38,18 +39,29 @@ def build_mission(
     handle_failures: bool = True,
     last_will: bool = True,
     goal: tuple[str, str] = STANDARD_GOAL,
+    second_access: bool = True,
+    prefer_orphans: bool = True,
 ) -> Mission:
     """Standard scene, dispatcher started, goal "clear Halle 2 into the Lager" submitted at time 0.
 
     ``failures`` overrides the random breakdown; ``handle_failures=False`` gives a dispatcher that ignores
-    breakdowns (the baseline for measuring what reassignment is worth).
+    breakdowns (the baseline for measuring what reassignment is worth). ``second_access=False`` and
+    ``prefer_orphans=False`` restore the map and the allocation rule of phase 2 (before/after comparisons).
     """
     if failures is None:
         serials = [spec.serial_number for spec in DEFAULT_FLEET]
         failures = [random_failure(seed, serials)] if with_failure else []
-    scene = build_scenario(seed, failures=failures, last_will=last_will, start=False)
+    scene = build_scenario(
+        seed, site=basis_alpha(second_access), failures=failures, last_will=last_will, start=False
+    )
     dispatcher = Dispatcher(
-        scene.sim, scene.bus, scene.site, scene.fleet, scene.items, handle_failures=handle_failures
+        scene.sim,
+        scene.bus,
+        scene.site,
+        scene.fleet,
+        scene.items,
+        handle_failures=handle_failures,
+        prefer_orphans=prefer_orphans,
     )
     dispatcher.start()
     scene.start()

@@ -98,6 +98,29 @@ def test_every_stop_is_reachable_from_every_other_stop_even_with_one_lane_node_b
                 assert site.route(start, goal, User.ROBOT, blocked={f"I{index}"}) is not None
 
 
+def test_second_access_keeps_every_bay_usable_when_one_lane_node_is_blocked():
+    double, single = basis_alpha(), basis_alpha(second_access=False)
+    assert double.exits("H2-B", User.ROBOT) == ("O1", "O2")
+    assert single.exits("H2-B", User.ROBOT) == ("O2",)
+    assert len(double.edges) == len(single.edges) + 2 * 15  # two more spur directions per bay
+    stops = sorted(n.id for n in double.nodes.values() if n.kind in (NodeKind.BAY, NodeKind.PARK))
+    cut_off_single = 0
+    for index in range(16):
+        blocked = {f"O{index}"}
+        for bay in stops:
+            # reachable from the lane and able to leave again, whichever outer-lane node is blocked
+            assert double.route("I8" if index != 8 else "I9", bay, User.ROBOT, blocked=blocked) is not None, (
+                index,
+                bay,
+            )
+            assert any(node not in blocked for node in double.exits(bay, User.ROBOT))
+            if single.route("I8", bay, User.ROBOT, blocked=blocked) is None or all(
+                node in blocked for node in single.exits(bay, User.ROBOT)
+            ):
+                cut_off_single += 1
+    assert cut_off_single == 30  # on the old map each blocked node cut off one entry and one exit
+
+
 def test_through_traffic_prefers_the_inner_lane():
     route = basis_alpha().route("P1", "H2-C", User.ROBOT)
     inner = [node for node in route.nodes if node.startswith("I")]
