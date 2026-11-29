@@ -107,3 +107,24 @@ def test_h2b_5_safety_and_reliability_hold_on_the_new_map(c, measured_runs):
     assert summary["h2_3"]["unexplained_messages"] == 0
     assert summary["h2_4"]["mismatch_share"] <= 0.01
     assert max(run["end_s"] for run in measured_runs("C")) < 3600.0
+
+
+def test_interventions_split_into_necessary_and_avoidable_by_the_written_rule(a, c, measured_runs):
+    """The two key figures of docs/kennzahl-eingriffe.md, for the state of phase 2 (A) and now (C)."""
+    before = a["summary"]["descriptive"]["eingriffe"]
+    after = c["summary"]["descriptive"]["eingriffe"]
+    assert before["laeufe"] == {"nötig": 29, "vermeidbar": 33, "kein Eingriff": 38}
+    assert after["laeufe"] == {"nötig": 29, "vermeidbar": 26, "kein Eingriff": 45}
+    assert "ungeklärt" not in after["laeufe"]
+    assert "ungeklärt" not in after["meldungen"]
+    assert after["vermeidbare_laeufe_wodurch"] == {"Testaufbau": 22, "Anlage": 4}
+    assert before["vermeidbare_laeufe_wodurch"] == {"Testaufbau": 22, "Anlage": 11}
+    assert (
+        "Einsatzleiter" not in after["vermeidbare_meldungen_wodurch"]
+    )  # no report traces back to a bad decision
+    # every report carries a cause key, and the necessary ones are exactly "load on the dead robot"
+    for run in measured_runs("C"):
+        assert len(run["meldung_ursachen"]) == len(run["meldungen"])
+        assert None not in run["meldung_ursachen"]
+        necessary = "ladung_auf_ausgefallenem_roboter" in run["meldung_ursachen"]
+        assert (run["eingriff"] == "nötig") == necessary

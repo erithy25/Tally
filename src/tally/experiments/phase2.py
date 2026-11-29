@@ -19,6 +19,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from tally import audit
+from tally.dispatch.eingriff import auswertung, lauf_einstufung
 from tally.dispatch.logbook import EntryKind, LogEntry
 from tally.dispatch.tasks import TaskStatus
 from tally.mission import Mission, build_mission
@@ -141,6 +142,8 @@ def measure(
         "orphan": orphan,
         "crates_in_store": len(scene.world.items_in_zone("Lager")),
         "meldungen": [entry.grund for entry in dispatcher.meldungen],
+        "meldung_ursachen": [entry.data.get("ursache") for entry in dispatcher.meldungen],
+        "eingriff": lauf_einstufung([entry.data.get("ursache") for entry in dispatcher.meldungen]),
         "entries": dict(Counter(entry["kind"] for entry in logbook)),
         "unexplained_messages": audit.unexplained_messages(scene.trace, logbook),
         "unexplained_task_changes": audit.unexplained_task_changes(tasks, logbook),
@@ -226,6 +229,7 @@ def summarize(
             "crates_in_store": dict(sorted(Counter(r["crates_in_store"] for r in results).items())),
             "crates_in_store_mean": statistics.fmean(r["crates_in_store"] for r in results),
             "runs_with_meldung": sum(1 for r in results if r["meldungen"]),
+            "eingriffe": auswertung([r["meldung_ursachen"] for r in results]),
             "meldung_reasons": dict(reasons.most_common()),
         },
     }

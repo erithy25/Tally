@@ -33,6 +33,7 @@ from pydantic import ValidationError
 from simclock import Priority, Simulation
 from tally import timebase
 from tally.bus import MessageBus, Payload
+from tally.dispatch.eingriff import Ursache
 from tally.dispatch.logbook import EntryKind, Logbook, LogEntry
 from tally.dispatch.tasks import Task, TaskBoard, TaskKind, TaskStatus
 from tally.sim.robot import INSPECT, TRANSPORT, RobotSpec
@@ -374,6 +375,7 @@ class Dispatcher:
                 task,
                 f"{view.name} die Aktion '{failed.action_type}' nicht ausführen konnte "
                 f"({failed.action_result or 'ohne Angabe'})",
+                Ursache.AKTION_FEHLGESCHLAGEN,
             )
             return
         if task.kind is TaskKind.TRANSPORT:
@@ -417,7 +419,9 @@ class Dispatcher:
         task.rejections += 1
         if task.rejections >= MAX_REJECTIONS:
             self._block(
-                task, f"Roboter den Auftrag {task.rejections}-mal abgelehnt haben (zuletzt {error_type})"
+                task,
+                f"Roboter den Auftrag {task.rejections}-mal abgelehnt haben (zuletzt {error_type})",
+                Ursache.AUFTRAG_ABGELEHNT,
             )
             return
         entry = self.logbook.add(
@@ -481,19 +485,21 @@ class Dispatcher:
             self._block(
                 task,
                 f"{task.item} auf dem ausgefallenen {view.name} bei {node} liegt und geborgen werden muss",
+                Ursache.LADUNG_AUF_AUSGEFALLENEM_ROBOTER,
             )
             return
         task.earlier_robots.append(view.serial)
         task.drop_node = None
         self.board.change(task, TaskStatus.OFFEN, entry.seq)
 
-    def _block(self, task: Task, grund: str) -> None:
+    def _block(self, task: Task, grund: str, ursache: Ursache) -> None:
         """The task cannot be done by a robot any more: report it to a person."""
         entry = self.logbook.add(
             EntryKind.MELDUNG,
             f"Mensch gefragt: {task.id} ({task.title}) kann nicht ausgeführt werden",
             grund=grund,
             task=task.id,
+            data={"ursache": ursache.value},
         )
         task.note = grund
         self.board.change(task, TaskStatus.BLOCKIERT, entry.seq)
@@ -569,6 +575,7 @@ class Dispatcher:
             self._block(
                 task,
                 f"{view.name} mit {task.item} keinen freien Weg zu einem Abstellplatz in {task.dest_zone} hat",
+                Ursache.KEIN_WEG,
             )
             return
         entry = self.logbook.add(
@@ -593,7 +600,7 @@ class Dispatcher:
             for position, task in enumerate(ready):
                 problem = self._permanent_problem(task)
                 if problem is not None:
-                    self._block(task, problem)
+                    self._block(task, problem[1], problem[0])
                     continue
                 if task.source is not None and self.claims.get(task.source) is not None:
                     continue  # another robot is on its way to or in that bay
@@ -654,31 +661,43 @@ class Dispatcher:
         self.board.change(task, TaskStatus.ZUGETEILT, entry.seq, robot=view.serial)
         self._send_order(view, plan, entry, "task", task)
 
-    def _permanent_problem(self, task: Task) -> str | None:
-        """Why no robot will ever be able to do ``task`` (as things stand), or ``None``."""
+    def _permanent_problem(self, task: Task) -> tuple[Ursache, str] | None:
+        """Why no robot will ever be able to do ``task`` (as things stand): cause key and sentence, or
+        ``None``."""
         capable = [v for v in self._views() if not v.failed and task.capability in v.spec.capabilities]
         capability = CAPABILITY_NAMES.get(task.capability, task.capability)
         if not capable:
-            return f"kein einsatzfähiger Roboter mit der Fähigkeit {capability} mehr da ist"
+            return (
+                Ursache.KEINE_FAEHIGKEIT,
+                f"kein einsatzfähiger Roboter mit der Fähigkeit {capability} mehr da ist",
+            )
         if task.kind is TaskKind.TRANSPORT:
             assert task.source is not None
             assert task.dest_zone is not None
             if task.source in self.blocked:
                 dead = self.robots[self.blocked[task.source]].name
-                return f"der Abholort {task.source} durch den ausgefallenen {dead} gesperrt ist"
+                return (
+                    Ursache.ABHOLORT_GESPERRT,
+                    f"der Abholort {task.source} durch den ausgefallenen {dead} gesperrt ist",
+                )
             drops = [bay for bay in self.site.zone_nodes(task.dest_zone) if bay not in self.blocked]
             if not any(self._route(task.source, bay) is not None for bay in drops):
                 return (
-                    f"es von {task.source} keinen freien Weg zu einem Abstellplatz in {task.dest_zone} gibt"
+                    Ursache.KEIN_WEG,
+                    f"es von {task.source} keinen freien Weg zu einem Abstellplatz in {task.dest_zone} gibt",
                 )
             if not any(self._reachable(view, task.source) for view in capable):
-                return f"kein einsatzfähiger Roboter den Abholort {task.source} noch erreichen kann"
+                return (
+                    Ursache.KEIN_WEG,
+                    f"kein einsatzfähiger Roboter den Abholort {task.source} noch erreichen kann",
+                )
             return None
         assert task.zone is not None
         bays = [bay for bay in self.site.zone_nodes(task.zone) if bay not in self.blocked]
         if not any(self._reachable(view, bay) for view in capable for bay in bays):
             return (
-                f"kein einsatzfähiger Roboter mit der Fähigkeit {capability} {task.zone} noch erreichen kann"
+                Ursache.KEIN_WEG,
+                f"kein einsatzfähiger Roboter mit der Fähigkeit {capability} {task.zone} noch erreichen kann",
             )
         return None
 
@@ -808,6 +827,7 @@ class Dispatcher:
                         f"Mensch gefragt: {view.name} steht bei {node} fest",
                         grund="es von dort keinen freien Weg zu einem Parkplatz gibt",
                         robot=view.serial,
+                        data={"ursache": Ursache.KEIN_PARKPLATZ.value},
                     )
                     self.meldungen.append(entry)
                 continue

@@ -64,6 +64,7 @@ def compare(seeds: Sequence[int]) -> dict[str, Any]:
         result["variants"][name] = {
             "options": options,
             "runs_with_meldung": summary["descriptive"]["runs_with_meldung"],
+            "eingriffe": summary["descriptive"]["eingriffe"],
             "meldungen": sum(causes.values()),
             "meldungen_kein_freier_weg": no_way,
             "causes": dict(causes.most_common()),

@@ -30,6 +30,44 @@ zuerst · **C** = zweite Zufahrt, Verwaiste zuerst (ab jetzt Standard).
 | Schlechtester Lauf, Kisten im Lager | 2 | 2 | 5 |
 | Längster Lauf bis zum Ende | 1 310 s | 1 310 s | 755 s |
 
+## Zwei Kennzahlen: nötige und vermeidbare Eingriffe
+
+Nachgetragen am 2026-11-29. Die Regel für die Einteilung steht in
+[kennzahl-eingriffe.md](../kennzahl-eingriffe.md) und wurde festgelegt (Commit `79c4a5d`), bevor die Läufe
+einsortiert wurden. Jede Meldung trägt seitdem einen festen Ursachen-Schlüssel; die Einstufung ist eine Tabelle
+im Code (`src/tally/dispatch/eingriff.py`).
+
+| Läufe von 100 | A (Phase 2) | C (ab Phase 2b) |
+|---|---:|---:|
+| **Eingriff nötig** (Ladung liegt auf dem ausgefallenen Roboter) | **29** | **29** |
+| **Eingriff vermeidbar** | **33** | **26** |
+| davon durch den Testaufbau (einziger Kontroll-Roboter) | 22 | 22 |
+| davon durch die Anlage (Abholort gesperrt, kein Weg, kein Parkplatz) | 11 | 4 |
+| Kein Eingriff | 38 | 45 |
+| Ungeklärt | 0 | 0 |
+
+| Meldungen | A | C |
+|---|---:|---:|
+| nötig | 29 | 29 |
+| vermeidbar durch die Anlage | 58 | 15 |
+| vermeidbar durch den Testaufbau | 22 | 22 |
+| vermeidbar durch den Einsatzleiter | 0 | 0 |
+
+Lesart: Die zweite Zufahrt hat die vermeidbaren Eingriffe durch die Anlage von 11 auf 4 Läufe gesenkt. Kein
+einziger Eingriff geht bisher auf eine falsche Entscheidung des Einsatzleiters zurück.
+
+### Der einzige Kontroll-Roboter ist eine Schwäche des Testaufbaus
+
+22 der 26 vermeidbaren Läufe entstehen, weil die Flotte genau einen Roboter mit der Fähigkeit Kontrolle hat
+(Scout 1). Fällt er aus, kann niemand die Abschlusskontrolle fahren. **Das ist eine Schwäche meines
+Testaufbaus, nicht des Einsatzleiters:** Er erkennt den Ausfall, stellt korrekt fest, dass kein fähiger Roboter
+mehr da ist, und meldet es. Mehr kann er mit dieser Flotte nicht tun.
+
+Folge für die Abnahme in Phase 5: Die Flotte bekommt einen **zweiten Roboter mit der Fähigkeit Kontrolle**.
+Erst dann misst die Kennzahl den Einsatzleiter und nicht die Flottenliste.
+
+Der blockierte Abholort (4 Läufe, 7 mit weiteren Ursachen) bleibt bis nach dem MVP offen.
+
 ## Ursachen der Meldungen
 
 | Ursache | A: Meldungen | A: Läufe | C: Meldungen | C: Läufe | Beispiel (Fassung C) |
