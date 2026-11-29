@@ -20,9 +20,11 @@ class TaskStatus(StrEnum):
     ZUGETEILT = "zugeteilt"  # a robot is working on it
     ERLEDIGT = "erledigt"  # done
     BLOCKIERT = "blockiert"  # cannot be done without a person; reported
+    WARTET = "wartet auf Erlaubnis"  # risky: nothing is sent to a robot before a person says yes
+    ABGELEHNT = "abgelehnt"  # a person said no
 
 
-TERMINAL = frozenset({TaskStatus.ERLEDIGT, TaskStatus.BLOCKIERT})
+TERMINAL = frozenset({TaskStatus.ERLEDIGT, TaskStatus.BLOCKIERT, TaskStatus.ABGELEHNT})
 
 
 @dataclass(frozen=True)
@@ -51,6 +53,7 @@ class Task:
     robot: str | None = None
     drop_node: str | None = None
     note: str | None = None  # result, or why it is blocked
+    freigabe: str | None = None  # permission request this task waits (or waited) for
     earlier_robots: list[str] = field(default_factory=list)
     rejections: int = 0
     history: list[TaskChange] = field(default_factory=list)
@@ -74,6 +77,7 @@ class Task:
             "zone": self.zone,
             "dependsOn": list(self.depends_on),
             "note": self.note,
+            "freigabe": self.freigabe,
             "earlierRobots": list(self.earlier_robots),
             "history": [
                 {"t": c.t, "status": c.status.value, "robot": c.robot, "logSeq": c.log_seq}
@@ -118,7 +122,7 @@ class TaskBoard:
         return f"T{len(self._tasks) + 1}"
 
     def ready(self) -> list[Task]:
-        """Open tasks whose prerequisites have all ended (done or blocked), in creation order."""
+        """Open tasks whose prerequisites have all ended (done, blocked or refused), in creation order."""
         return [
             task
             for task in self._tasks.values()

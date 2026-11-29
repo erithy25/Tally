@@ -34,8 +34,10 @@ from simclock import Priority, Simulation
 from tally import timebase
 from tally.bus import MessageBus, Payload
 from tally.dispatch.eingriff import Ursache
+from tally.dispatch.erlaubnis import Freigabe, risiko
 from tally.dispatch.logbook import EntryKind, Logbook, LogEntry
 from tally.dispatch.tasks import Task, TaskBoard, TaskKind, TaskStatus
+from tally.planner.plan import Schritt, Weltwissen
 from tally.sim.robot import INSPECT, TRANSPORT, RobotSpec
 from tally.vda5050.messages import (
     Action,
@@ -141,6 +143,8 @@ class Dispatcher:
         self.claims: dict[str, str] = {}  # reserved bay -> robot
         self.goals: dict[str, Goal] = {}
         self.meldungen: list[LogEntry] = []
+        self.freigaben: dict[str, Freigabe] = {}
+        self.rueckfragen: list[LogEntry] = []
         self.state_timeout_s = state_timeout_s
         self.handle_failures = handle_failures
         self.prefer_orphans = prefer_orphans
@@ -274,6 +278,195 @@ class Dispatcher:
                 self.inventory[task.item] = task.drop_node
 
     # ------------------------------------------------------------------ goals
+    def weltwissen(self) -> Weltwissen:
+        """What a planner may refer to: the zones for crates and where each crate is believed to lie."""
+        zones = {
+            zone: self.site.zone_info.get(zone, "Zone")
+            for zone in sorted(self.site.zones)
+            if any(self.site.node(node).kind is NodeKind.BAY for node in self.site.zones[zone])
+        }
+        zone_of = {node: zone for zone, nodes in self.site.zones.items() for node in nodes}
+        crates = {
+            item: zone_of.get(location, "")
+            for item, location in sorted(self.inventory.items(), key=lambda pair: _natural_key(pair[0]))
+        }
+        return Weltwissen(zones, crates)
+
+    def submit_plan(self, text: str, schritte: Sequence[Schritt], *, quelle: str, frist: str = "") -> Goal:
+        """Accept a goal given as a sentence and already translated into checked steps.
+
+        ``raeumen`` becomes one transport per crate plus a final check of the zone, ``bringen`` one
+        transport, ``pruefen`` one check that waits for everything before it in the plan. Steps that need
+        permission (see :mod:`tally.dispatch.erlaubnis`) create their tasks in the state "wartet auf
+        Erlaubnis"; nothing is sent to a robot for them until a person agrees.
+        """
+        if not schritte:
+            raise ValueError("a plan needs at least one step")
+        goal_id = f"Z{len(self.goals) + 1}"
+        planned: list[tuple[Schritt, list[Task]]] = []
+        next_number = len(self.board) + 1
+        earlier: list[str] = []
+        for schritt in schritte:
+            tasks: list[Task] = []
+            if schritt.aktion == "raeumen":
+                assert schritt.von is not None
+                assert schritt.nach is not None
+                bays = self.site.zone_nodes(schritt.von)
+                items = sorted(
+                    (item for item, location in self.inventory.items() if location in bays), key=_natural_key
+                )
+                for item in items:
+                    tasks.append(self._transport_task(f"T{next_number}", goal_id, item, schritt.nach))
+                    next_number += 1
+                tasks.append(
+                    Task(
+                        id=f"T{next_number}",
+                        kind=TaskKind.INSPECT,
+                        title=f"Kontrolle: ist {schritt.von} leer?",
+                        capability=INSPECT,
+                        goal=goal_id,
+                        zone=schritt.von,
+                        depends_on=tuple(task.id for task in tasks),
+                    )
+                )
+                next_number += 1
+            elif schritt.aktion == "bringen":
+                assert schritt.kiste is not None
+                assert schritt.nach is not None
+                tasks.append(self._transport_task(f"T{next_number}", goal_id, schritt.kiste, schritt.nach))
+                next_number += 1
+            else:
+                assert schritt.zone is not None
+                tasks.append(
+                    Task(
+                        id=f"T{next_number}",
+                        kind=TaskKind.INSPECT,
+                        title=f"Kontrolle: was liegt in {schritt.zone}?",
+                        capability=INSPECT,
+                        goal=goal_id,
+                        zone=schritt.zone,
+                        depends_on=tuple(earlier),
+                    )
+                )
+                next_number += 1
+            earlier.extend(task.id for task in tasks)
+            planned.append((schritt, tasks))
+        transports = sum(1 for _, tasks in planned for task in tasks if task.kind is TaskKind.TRANSPORT)
+        checks = sum(1 for _, tasks in planned for task in tasks if task.kind is TaskKind.INSPECT)
+        understood = "; ".join(schritt.text() for schritt, _ in planned)
+        summary = f"{transports} Transportaufgabe{'n' if transports != 1 else ''}, {checks} Kontrolle{'n' if checks != 1 else ''}"
+        note = f"; die Frist „{frist}“ ist notiert, wird aber nicht eingeplant" if frist else ""
+        entry = self.logbook.add(
+            EntryKind.ZIEL,
+            f"Ziel {goal_id} angenommen: „{text.strip()}“, verstanden als: {understood} ({summary}){note}",
+            grund=f"{quelle} den Satz so übersetzt hat und die Prüfung alle genannten Orte und Kisten kennt",
+            data={
+                "goal": goal_id,
+                "text": text,
+                "quelle": quelle,
+                "frist": frist,
+                "schritte": [schritt.kurz() for schritt, _ in planned],
+            },
+        )
+        task_ids: list[str] = []
+        for schritt, tasks in planned:
+            reason = risiko(schritt)
+            guarded = [
+                task for task in tasks if reason is not None and not _is_follow_up_check(schritt, task)
+            ]
+            if guarded:
+                assert reason is not None
+                freigabe_id = f"E{len(self.freigaben) + 1}"
+                for task in guarded:
+                    task.status = TaskStatus.WARTET
+                    task.freigabe = freigabe_id
+            for task in tasks:
+                self.board.add(task, entry.seq)
+                task_ids.append(task.id)
+            if guarded:
+                assert reason is not None
+                names = ", ".join(task.id for task in guarded)
+                request = self.logbook.add(
+                    EntryKind.ANFRAGE,
+                    f"Erlaubnis {freigabe_id} angefragt für: {schritt.text()} ({names}); bis dahin wird dafür nichts gefahren",
+                    grund=reason,
+                    data={"freigabe": freigabe_id, "tasks": [task.id for task in guarded], "goal": goal_id},
+                )
+                self.freigaben[freigabe_id] = Freigabe(
+                    id=freigabe_id,
+                    goal=goal_id,
+                    text=schritt.text(),
+                    grund=reason,
+                    tasks=tuple(task.id for task in guarded),
+                    angefragt_t=self._sim.now,
+                    history=[request.seq],
+                )
+        goal = Goal(goal_id, text.strip(), tuple(task_ids))
+        self.goals[goal_id] = goal
+        self._request_decide()
+        return goal
+
+    def _transport_task(self, task_id: str, goal_id: str, item: str, dest_zone: str) -> Task:
+        source = self.inventory[item]
+        return Task(
+            id=task_id,
+            kind=TaskKind.TRANSPORT,
+            title=f"{item} von {source} nach {dest_zone}",
+            capability=TRANSPORT,
+            goal=goal_id,
+            item=item,
+            source=source,
+            dest_zone=dest_zone,
+        )
+
+    def reject_goal(self, text: str, grund: str, rueckfrage: str) -> LogEntry:
+        """A goal that could not be translated into an acceptable plan: nothing happens, the person is asked."""
+        entry = self.logbook.add(
+            EntryKind.RUECKFRAGE,
+            f"Ziel nicht angenommen: „{text.strip()}“; es wird nichts ausgeführt",
+            grund=grund,
+            data={"text": text, "rueckfrage": rueckfrage},
+        )
+        self.rueckfragen.append(entry)
+        return entry
+
+    def erlaube(self, freigabe_id: str, wer: str) -> Freigabe:
+        """A person grants permission: the waiting tasks become open."""
+        return self._answer(freigabe_id, wer, granted=True)
+
+    def verweigere(self, freigabe_id: str, wer: str) -> Freigabe:
+        """A person refuses: the waiting tasks are dropped for good."""
+        return self._answer(freigabe_id, wer, granted=False)
+
+    def _answer(self, freigabe_id: str, wer: str, *, granted: bool) -> Freigabe:
+        freigabe = self.freigaben.get(freigabe_id)
+        if freigabe is None:
+            raise KeyError(f"unbekannte Erlaubnis-Anfrage {freigabe_id!r}")
+        if freigabe.status != "offen":
+            raise ValueError(f"Erlaubnis {freigabe_id} ist bereits {freigabe.status}")
+        names = ", ".join(freigabe.tasks)
+        if granted:
+            text = f"Erlaubnis {freigabe_id} erteilt von {wer}: {freigabe.text}; {names} ist freigegeben"
+        else:
+            text = f"Erlaubnis {freigabe_id} verweigert von {wer}: {freigabe.text}; {names} wird nicht ausgeführt"
+        entry = self.logbook.add(
+            EntryKind.ERLAUBNIS,
+            text,
+            data={"freigabe": freigabe_id, "tasks": list(freigabe.tasks), "erteilt": granted, "von": wer},
+        )
+        freigabe.status = "erteilt" if granted else "verweigert"
+        freigabe.von = wer
+        freigabe.beantwortet_t = self._sim.now
+        freigabe.history.append(entry.seq)
+        for task_id in freigabe.tasks:
+            task = self.board.get(task_id)
+            if task.status is TaskStatus.WARTET:
+                self.board.change(task, TaskStatus.OFFEN if granted else TaskStatus.ABGELEHNT, entry.seq)
+                if not granted:
+                    task.note = f"von {wer} nicht erlaubt"
+        self._request_decide()
+        return freigabe
+
     def clear_zone(self, zone: str, dest_zone: str, *, inspect: bool = True, text: str | None = None) -> Goal:
         """Goal: bring every item that lies in ``zone`` to ``dest_zone``, then (optionally) check the zone."""
         bays = self.site.zone_nodes(zone)
@@ -865,10 +1058,13 @@ class Dispatcher:
                 continue
             goal.done = True
             done = sum(1 for task in tasks if task.status is TaskStatus.ERLEDIGT)
-            blocked = len(tasks) - done
+            refused = sum(1 for task in tasks if task.status is TaskStatus.ABGELEHNT)
+            blocked = len(tasks) - done - refused
             text = f"Ziel {goal.id} abgeschlossen: {done} von {len(tasks)} Aufgaben erledigt"
             if blocked:
                 text += f", {blocked} blockiert und an einen Menschen gemeldet"
+            if refused:
+                text += f", {refused} nicht erlaubt"
             self.logbook.add(
                 EntryKind.BEOBACHTUNG, text, data={"goal": goal.id, "done": done, "blocked": blocked}
             )
@@ -1000,6 +1196,8 @@ class Dispatcher:
             "blocked": dict(sorted(self.blocked.items())),
             "inventory": dict(sorted(self.inventory.items(), key=lambda pair: _natural_key(pair[0]))),
             "meldungen": [entry.to_dict() for entry in self.meldungen],
+            "freigaben": [freigabe.to_dict() for freigabe in self.freigaben.values()],
+            "rueckfragen": [entry.to_dict() for entry in self.rueckfragen],
             "logbook": self.logbook.to_dicts(),
         }
 
@@ -1009,3 +1207,8 @@ def _natural_key(text: str) -> tuple[str, int]:
     head = text.rstrip("0123456789")
     tail = text[len(head) :]
     return head, int(tail) if tail else -1
+
+
+def _is_follow_up_check(schritt: Schritt, task: Task) -> bool:
+    """The check that ends a ``raeumen`` step moves nothing, so it never needs permission itself."""
+    return schritt.aktion == "raeumen" and task.kind is TaskKind.INSPECT

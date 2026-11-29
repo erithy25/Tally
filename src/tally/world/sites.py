@@ -59,6 +59,16 @@ _BAYS: dict[int, tuple[str, str, NodeKind, bool]] = {
 }
 
 
+ZONE_INFO: dict[str, str] = {
+    "Halle 1": "Halle",
+    "Halle 2": "Halle",
+    "Lager": "Lager; üblicher Zielort, wenn kein Zielort genannt ist",
+    "Werkstatt": "Werkstatt",
+    "Schleuse": "Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis",
+    "Parkplatz": "Parkplätze der Roboter; kein Ort für Kisten",
+}
+
+
 def walk_node_of(bay_id: str) -> str:
     """Footpath node in front of ``bay_id``."""
     return f"F-{bay_id}"
@@ -123,4 +133,4 @@ def basis_alpha(second_access: bool = True) -> SiteMap:
         edges.append(edge(here, there, User.HUMAN))
         edges.append(edge(there, here, User.HUMAN))
     map_id = "basis-alpha" if second_access else "basis-alpha-single-access"
-    return SiteMap(map_id, "Basis Alpha", nodes, edges)
+    return SiteMap(map_id, "Basis Alpha", nodes, edges, ZONE_INFO)

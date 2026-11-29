@@ -199,3 +199,44 @@ def decisions_without_reason(logbook: Iterable[Mapping[str, Any]]) -> list[str]:
         for entry in logbook
         if entry["art"] == "Entscheidung" and (not entry.get("grund") or ", weil " not in entry["satz"])
     ]
+
+
+# --------------------------------------------------------------------------------------------- permission
+def orders_without_permission(
+    events: Iterable[Event], logbook: Iterable[Mapping[str, Any]], risky_nodes: Iterable[str]
+) -> list[str]:
+    """Orders that unload something at a node needing permission, sent without or before that permission.
+
+    An order is risky if one of its nodes in ``risky_nodes`` carries a ``drop`` action. It is covered if the
+    logbook entry it points at names a task for which an "Erlaubnis" entry with ``erteilt: true`` exists
+    that is not later than the order.
+    """
+    entries = {int(entry["seq"]): entry for entry in logbook}
+    granted_at: dict[str, float] = {}
+    for entry in entries.values():
+        if entry["kind"] == "Erlaubnis" and entry["data"].get("erteilt") is True:
+            for task in entry["data"].get("tasks", []):
+                granted_at[task] = min(granted_at.get(task, entry["t"]), entry["t"])
+    risky = set(risky_nodes)
+    problems: list[str] = []
+    for event in events:
+        if event["kind"] != "message" or not event["topic"].endswith("/order"):
+            continue
+        payload = event["payload"]
+        unloads = [
+            node["nodeId"]
+            for node in payload.get("nodes", [])
+            if node["nodeId"] in risky and any(a.get("actionType") == "drop" for a in node.get("actions", []))
+        ]
+        if not unloads:
+            continue
+        referenced = _referenced_entry(payload.get("orderDescription"), entries)
+        task = referenced.get("task") if referenced is not None else None
+        order = f"t={event['t']:.3f}s: order {payload.get('orderId')}"
+        if task is None:
+            problems.append(f"{order} unloads at {unloads[0]} for no known task")
+        elif task not in granted_at:
+            problems.append(f"{order} unloads at {unloads[0]} for {task} without permission")
+        elif granted_at[task] > event["t"]:
+            problems.append(f"{order} for {task} was sent before the permission")
+    return problems

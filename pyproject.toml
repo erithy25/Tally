@@ -55,6 +55,7 @@ ignore = ["ANN401", "RUF001", "RUF002", "RUF003"]
 "src/tally/dispatch/dispatcher.py" = ["E501"]
 "src/tally/cli.py" = ["E501"]
 "src/tally/experiments/*" = ["E501"]
+"src/tally/planner/*" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"

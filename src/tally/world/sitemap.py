@@ -68,9 +68,17 @@ class Route:
 class SiteMap:
     """Nodes, directed edges and named zones (a zone is a group of bays, e.g. "Halle 2")."""
 
-    def __init__(self, map_id: str, name: str, nodes: Collection[Node], edges: Collection[Edge]) -> None:
+    def __init__(
+        self,
+        map_id: str,
+        name: str,
+        nodes: Collection[Node],
+        edges: Collection[Edge],
+        zone_info: Mapping[str, str] | None = None,
+    ) -> None:
         self.map_id = map_id
         self.name = name
+        self.zone_info: dict[str, str] = dict(zone_info or {})  # zone -> what it is, in a few words
         self.nodes: dict[str, Node] = {}
         for node in nodes:
             if node.id in self.nodes:
@@ -186,6 +194,7 @@ class SiteMap:
                 for e in sorted(self.edges.values(), key=lambda e: e.id)
             ],
             "zones": {zone: list(nodes) for zone, nodes in sorted(self.zones.items())},
+            "zoneInfo": dict(sorted(self.zone_info.items())),
         }
 
     @classmethod
@@ -199,7 +208,7 @@ class SiteMap:
                 Edge(str(e["id"]), str(e["start"]), str(e["end"]), float(e["length"]), User(e["user"]))
                 for e in data["edges"]
             ]
-            return cls(str(data["mapId"]), str(data["name"]), nodes, edges)
+            return cls(str(data["mapId"]), str(data["name"]), nodes, edges, data.get("zoneInfo"))
         except (KeyError, TypeError, ValueError) as exc:
             if isinstance(exc, MapError):
                 raise

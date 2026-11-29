@@ -17,7 +17,7 @@ STANDARD_GOAL = ("Halle 2", "Lager")
 class Mission:
     scene: Scenario
     dispatcher: Dispatcher
-    goal: Goal
+    goal: Goal | None  # the goal given at the start, if any
     failures: tuple[Failure, ...]
 
     def run(self, until_s: float) -> None:
@@ -38,11 +38,12 @@ def build_mission(
     failures: Sequence[Failure] | None = None,
     handle_failures: bool = True,
     last_will: bool = True,
-    goal: tuple[str, str] = STANDARD_GOAL,
+    goal: tuple[str, str] | None = STANDARD_GOAL,
     second_access: bool = True,
     prefer_orphans: bool = True,
 ) -> Mission:
-    """Standard scene, dispatcher started, goal "clear Halle 2 into the Lager" submitted at time 0.
+    """Standard scene, dispatcher started, goal "clear Halle 2 into the Lager" submitted at time 0
+    (``goal=None``: no goal yet, e.g. because it will be given as a sentence).
 
     ``failures`` overrides the random breakdown; ``handle_failures=False`` gives a dispatcher that ignores
     breakdowns (the baseline for measuring what reassignment is worth). ``second_access=False`` and
@@ -65,5 +66,5 @@ def build_mission(
     )
     dispatcher.start()
     scene.start()
-    mission_goal = dispatcher.clear_zone(*goal)
+    mission_goal = dispatcher.clear_zone(*goal) if goal is not None else None
     return Mission(scene, dispatcher, mission_goal, tuple(failures))
