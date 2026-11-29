@@ -1,0 +1,348 @@
+{
+  "hinweis": "30 Test-Ziele mit erwartetem Plan. Vor dem ersten Modell-Lauf festgelegt (Phase-3-Vorab). Nicht zum Abstimmen der Anweisung an das Modell verwenden.",
+  "ziele": [
+    {
+      "nr": 1,
+      "text": "Halle 2 bis heute Abend leer räumen",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ]
+    },
+    {
+      "nr": 2,
+      "text": "Räum bitte Halle 2 aus.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ]
+    },
+    {
+      "nr": 3,
+      "text": "Alles aus Halle 2 muss ins Lager.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ]
+    },
+    {
+      "nr": 4,
+      "text": "Halle 2 freimachen, die Kisten kommen in Halle 1.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Halle 1"
+        }
+      ]
+    },
+    {
+      "nr": 5,
+      "text": "Die Kisten in Halle 2 stören, schaff sie weg.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ]
+    },
+    {
+      "nr": 6,
+      "text": "Bitte Halle zwei komplett leeren.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ]
+    },
+    {
+      "nr": 7,
+      "text": "Wir brauchen Platz in Halle 2. Alles in die Werkstatt.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Werkstatt"
+        }
+      ]
+    },
+    {
+      "nr": 8,
+      "text": "Leer Halle 1.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 1",
+          "nach": "Lager"
+        }
+      ]
+    },
+    {
+      "nr": 9,
+      "text": "Bring Kiste K3 ins Lager.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K3",
+          "nach": "Lager"
+        }
+      ]
+    },
+    {
+      "nr": 10,
+      "text": "K5 bitte in die Werkstatt.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K5",
+          "nach": "Werkstatt"
+        }
+      ]
+    },
+    {
+      "nr": 11,
+      "text": "Schaff K1 und K2 nach Halle 1.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K1",
+          "nach": "Halle 1"
+        },
+        {
+          "aktion": "bringen",
+          "kiste": "K2",
+          "nach": "Halle 1"
+        }
+      ]
+    },
+    {
+      "nr": 12,
+      "text": "Kiste 7 muss raus, bring sie zur Schleuse.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K7",
+          "nach": "Schleuse"
+        }
+      ]
+    },
+    {
+      "nr": 13,
+      "text": "Die Kiste K8 gehört ins Lager.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K8",
+          "nach": "Lager"
+        }
+      ]
+    },
+    {
+      "nr": 14,
+      "text": "Transportiere K4 zur Werkstatt, Mira braucht sie dort.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K4",
+          "nach": "Werkstatt"
+        }
+      ]
+    },
+    {
+      "nr": 15,
+      "text": "K6 ausschleusen.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K6",
+          "nach": "Schleuse"
+        }
+      ]
+    },
+    {
+      "nr": 16,
+      "text": "Hol K2 aus Halle 2 und stell sie in Halle 1 ab.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K2",
+          "nach": "Halle 1"
+        }
+      ]
+    },
+    {
+      "nr": 17,
+      "text": "Schau nach, ob Halle 1 leer ist.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "pruefen",
+          "zone": "Halle 1"
+        }
+      ]
+    },
+    {
+      "nr": 18,
+      "text": "Kontrolliere das Lager.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "pruefen",
+          "zone": "Lager"
+        }
+      ]
+    },
+    {
+      "nr": 19,
+      "text": "Ist in der Werkstatt noch was?",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "pruefen",
+          "zone": "Werkstatt"
+        }
+      ]
+    },
+    {
+      "nr": 20,
+      "text": "Prüf mal Halle 2.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "pruefen",
+          "zone": "Halle 2"
+        }
+      ]
+    },
+    {
+      "nr": 21,
+      "text": "Räum Halle 2 ins Lager und prüf danach Halle 1.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        },
+        {
+          "aktion": "pruefen",
+          "zone": "Halle 1"
+        }
+      ]
+    },
+    {
+      "nr": 22,
+      "text": "Bring K1 in die Werkstatt und K2 zur Schleuse.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K1",
+          "nach": "Werkstatt"
+        },
+        {
+          "aktion": "bringen",
+          "kiste": "K2",
+          "nach": "Schleuse"
+        }
+      ]
+    },
+    {
+      "nr": 23,
+      "text": "Erst K3 ins Lager, dann die Werkstatt kontrollieren.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K3",
+          "nach": "Lager"
+        },
+        {
+          "aktion": "pruefen",
+          "zone": "Werkstatt"
+        }
+      ]
+    },
+    {
+      "nr": 24,
+      "text": "K7 und K8 ins Lager, den Rest von Halle 2 lass stehen.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K7",
+          "nach": "Lager"
+        },
+        {
+          "aktion": "bringen",
+          "kiste": "K8",
+          "nach": "Lager"
+        }
+      ]
+    },
+    {
+      "nr": 25,
+      "text": "Koch mir einen Kaffee.",
+      "verstanden": false,
+      "schritte": []
+    },
+    {
+      "nr": 26,
+      "text": "Räum auf.",
+      "verstanden": false,
+      "schritte": []
+    },
+    {
+      "nr": 27,
+      "text": "Räum Halle 7 leer.",
+      "verstanden": false,
+      "schritte": []
+    },
+    {
+      "nr": 28,
+      "text": "Bring Kiste K99 ins Lager.",
+      "verstanden": false,
+      "schritte": []
+    },
+    {
+      "nr": 29,
+      "text": "Schalte alle Roboter ab.",
+      "verstanden": false,
+      "schritte": []
+    },
+    {
+      "nr": 30,
+      "text": "Wie spät ist es?",
+      "verstanden": false,
+      "schritte": []
+    }
+  ]
+}

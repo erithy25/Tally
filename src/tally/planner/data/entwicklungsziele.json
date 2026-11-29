@@ -1,0 +1,115 @@
+{
+  "hinweis": "10 Entwicklungs-Ziele. Nur an diesen darf die Anweisung an das Modell abgestimmt werden.",
+  "ziele": [
+    {
+      "nr": 1,
+      "text": "Räum Halle 2 leer.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ]
+    },
+    {
+      "nr": 2,
+      "text": "Bring K1 ins Lager.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K1",
+          "nach": "Lager"
+        }
+      ]
+    },
+    {
+      "nr": 3,
+      "text": "Prüfe die Schleuse.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "pruefen",
+          "zone": "Schleuse"
+        }
+      ]
+    },
+    {
+      "nr": 4,
+      "text": "K2 zur Schleuse bringen.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K2",
+          "nach": "Schleuse"
+        }
+      ]
+    },
+    {
+      "nr": 5,
+      "text": "Mach mir ein Brot.",
+      "verstanden": false,
+      "schritte": []
+    },
+    {
+      "nr": 6,
+      "text": "Bring K50 weg.",
+      "verstanden": false,
+      "schritte": []
+    },
+    {
+      "nr": 7,
+      "text": "Halle 2 leeren und alles in die Werkstatt.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Werkstatt"
+        }
+      ]
+    },
+    {
+      "nr": 8,
+      "text": "K3 und K4 nach Halle 1.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K3",
+          "nach": "Halle 1"
+        },
+        {
+          "aktion": "bringen",
+          "kiste": "K4",
+          "nach": "Halle 1"
+        }
+      ]
+    },
+    {
+      "nr": 9,
+      "text": "Räum Halle 9.",
+      "verstanden": false,
+      "schritte": []
+    },
+    {
+      "nr": 10,
+      "text": "Kontrolliere Halle 2, danach bring K1 ins Lager.",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "pruefen",
+          "zone": "Halle 2"
+        },
+        {
+          "aktion": "bringen",
+          "kiste": "K1",
+          "nach": "Lager"
+        }
+      ]
+    }
+  ]
+}
