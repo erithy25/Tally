@@ -7,8 +7,8 @@ Ausfällen neu verteilen, jede Entscheidung mit Grund ins Logbuch schreiben.
 Gedacht für Orte ohne verlässliches Netz: eine Mars-Basis (4 bis 24 Minuten Funkverzögerung je Richtung),
 auf der Erde Minen, Schiffe, Bohrinseln und große Lager.
 
-**Stand: Phase 0 von 5.** Bisher gibt es das Fundament (die künstliche Uhr), noch keine Roboter, keinen
-Einsatzleiter und keine Oberfläche. Alles ist reine Simulation, es gibt keine Hardware-Anbindung.
+**Stand: Phase 0 abgeschlossen** (von 0 bis 5). Bisher gibt es das Fundament (die künstliche Uhr), noch keine
+Roboter, keinen Einsatzleiter und keine Oberfläche. Alles ist reine Simulation, es gibt keine Hardware-Anbindung.
 
 ## Phasen
 
@@ -31,6 +31,7 @@ dokumentiert, auch wenn es negativ ist.
 | `packages/simclock/` | Künstliche Uhr (Discrete-Event-Simulation), herausgelöst aus Kortyn, ohne Abhängigkeiten. Siehe [README](packages/simclock/README.md). |
 | `src/tally/` | Der Einsatzleiter (ab Phase 1). |
 | `docs/phasen/` | Vorab-Festlegungen und Ergebnisse je Phase. |
+| `docs/kortyn/` | Vorbereiteter, nicht angewendeter Patch, mit dem Kortyn später `simclock` nutzen könnte. |
 
 ## Entwickeln
 
