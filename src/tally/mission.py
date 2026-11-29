@@ -1,0 +1,57 @@
+"""A complete mission run: the standard scene plus the dispatcher, one goal, optionally one breakdown."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from tally.dispatch.dispatcher import Dispatcher, Goal
+from tally.scenario import DEFAULT_FLEET, Scenario, build_scenario
+from tally.sim.failures import Failure, random_failure
+
+STANDARD_GOAL = ("Halle 2", "Lager")
+
+
+@dataclass
+class Mission:
+    scene: Scenario
+    dispatcher: Dispatcher
+    goal: Goal
+    failures: tuple[Failure, ...]
+
+    def run(self, until_s: float) -> None:
+        self.scene.run(until_s)
+
+    def run_until_done(self, max_s: float = 3600.0, step_s: float = 5.0) -> float:
+        """Run until the dispatcher has nothing left to do (or ``max_s``); returns the simulation time."""
+        sim = self.scene.sim
+        while sim.now < max_s and not self.dispatcher.idle():
+            sim.run(until=min(max_s, sim.now + step_s))
+        return sim.now
+
+
+def build_mission(
+    seed: int = 0,
+    *,
+    with_failure: bool = True,
+    failures: Sequence[Failure] | None = None,
+    handle_failures: bool = True,
+    last_will: bool = True,
+    goal: tuple[str, str] = STANDARD_GOAL,
+) -> Mission:
+    """Standard scene, dispatcher started, goal "clear Halle 2 into the Lager" submitted at time 0.
+
+    ``failures`` overrides the random breakdown; ``handle_failures=False`` gives a dispatcher that ignores
+    breakdowns (the baseline for measuring what reassignment is worth).
+    """
+    if failures is None:
+        serials = [spec.serial_number for spec in DEFAULT_FLEET]
+        failures = [random_failure(seed, serials)] if with_failure else []
+    scene = build_scenario(seed, failures=failures, last_will=last_will, start=False)
+    dispatcher = Dispatcher(
+        scene.sim, scene.bus, scene.site, scene.fleet, scene.items, handle_failures=handle_failures
+    )
+    dispatcher.start()
+    scene.start()
+    mission_goal = dispatcher.clear_zone(*goal)
+    return Mission(scene, dispatcher, mission_goal, tuple(failures))

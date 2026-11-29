@@ -107,6 +107,10 @@ class SiteMap:
                 return edge
         raise MapError(f"no {user.value} edge from {start!r} to {end!r}")
 
+    def exits(self, node_id: str, user: User) -> tuple[str, ...]:
+        """Nodes directly reachable from ``node_id`` for ``user``."""
+        return tuple(edge.end for edge in self._outgoing.get(node_id, ()) if edge.user is user)
+
     def zone_nodes(self, zone: str) -> tuple[str, ...]:
         try:
             return self.zones[zone]

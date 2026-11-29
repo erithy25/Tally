@@ -50,7 +50,23 @@ class Scenario:
     fleet: tuple[RobotSpec, ...]
     items: dict[str, str]
 
+    started: bool = False
+    _failures: tuple[Failure, ...] = ()
+
+    def start(self) -> None:
+        """Robots and people come to life (anything that wants to hear their first messages must already
+        be subscribed)."""
+        if self.started:
+            return
+        self.started = True
+        for robot in self.robots.values():
+            robot.start()
+        for human in self.humans.values():
+            human.start()
+        schedule_failures(self.sim, self.robots, self._failures)
+
     def run(self, until_s: float) -> None:
+        self.start()
         self.sim.run(until=until_s)
 
 
@@ -64,8 +80,10 @@ def build_scenario(
     failures: Sequence[Failure] = (),
     latency_s: float = 0.02,
     last_will: bool = True,
+    start: bool = True,
 ) -> Scenario:
-    """Build the scene and start robots and people at simulation time 0. Nothing has moved yet."""
+    """Build the scene. With ``start`` (default) robots and people start at simulation time 0; pass
+    ``start=False`` to subscribe to the bus first and call :meth:`Scenario.start` afterwards."""
     sim = Simulation()
     trace = Trace(sim)
     bus = MessageBus(sim, trace, latency_s=latency_s, last_will=last_will)
@@ -76,9 +94,19 @@ def build_scenario(
         world.add_item(item_id, node_id)
     robots = {spec.serial_number: SimRobot(sim, world, bus, spec) for spec in fleet}
     humans = {spec.id: SimHuman(sim, world, bus, spec, seed) for spec in people}
-    for robot in robots.values():
-        robot.start()
-    for human in humans.values():
-        human.start()
-    schedule_failures(sim, robots, failures)
-    return Scenario(seed, sim, trace, bus, site, world, robots, humans, tuple(fleet), dict(items))
+    scenario = Scenario(
+        seed,
+        sim,
+        trace,
+        bus,
+        site,
+        world,
+        robots,
+        humans,
+        tuple(fleet),
+        dict(items),
+        _failures=tuple(failures),
+    )
+    if start:
+        scenario.start()
+    return scenario

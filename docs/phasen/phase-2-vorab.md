@@ -57,3 +57,9 @@ Gemessen über **100 Startwerte**, je ein zufälliger Ausfall (zufälliger Robot
 - Kein Optimum über alle Aufgaben, keine Fristen, kein Laden.
 - Fällt ein Roboter an einer ungünstigen Stelle aus, kann ein Stellplatz unerreichbar werden. Das gilt nicht
   als Versagen, solange es erkannt und gemeldet wird (H2.2).
+
+## Nachtrag vom 2026-11-29 (nach der Messung)
+
+H2.2, zweiter Satz, war ungenau formuliert: Gemeint war "für die ein **freier** fähiger Roboter mit Weg
+existiert". Das Wort "freier" fehlte. Das Kriterium wird **nicht** nachträglich umgedeutet: Es gilt wie oben
+geschrieben und ist in der Messung verfehlt (siehe [phase-2-ergebnis.md](phase-2-ergebnis.md)).

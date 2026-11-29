@@ -1,0 +1,985 @@
+"""The Einsatzleiter: turns goals into tasks, hands them to robots, reacts to breakdowns, explains itself.
+
+The dispatcher plays the role VDA 5050 calls *fleet control*. It sees the world only through messages on the
+bus (robot ``state``, ``connection`` and ``visualization``, the people's state) and acts only by sending
+``order`` and ``instantActions``. It never touches the simulation.
+
+All rules are fixed and can be recomputed by hand:
+
+* **Allocation.** Among all pairs of a ready task and a free, capable robot, the pair with the shortest
+  travel time to the task's first stop wins (ties: older task, then robot id). Repeat until nothing fits.
+* **Bays.** A bay is reserved for one robot from the moment it is sent there until it has left, so two
+  robots are never sent to the same bay at once.
+* **Breakdown.** A robot counts as broken down when the broker reports its connection as broken, when it
+  reports a ``FATAL`` error, or when no state arrived for ``state_timeout_s``. Its node (both nodes if it was
+  driving) is closed, robots routed across closed nodes are stopped and sent another way, and its task goes
+  back to the list unless the load is already on the dead robot.
+* **Escalation.** Whatever cannot be done by a robot any more is reported to a person (``Meldung``).
+
+Every decision goes through the logbook first; orders and instant actions carry the number of the entry
+that explains them.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from pydantic import ValidationError
+
+from simclock import Priority, Simulation
+from tally import timebase
+from tally.bus import MessageBus, Payload
+from tally.dispatch.logbook import EntryKind, Logbook, LogEntry
+from tally.dispatch.tasks import Task, TaskBoard, TaskKind, TaskStatus
+from tally.sim.robot import INSPECT, TRANSPORT, RobotSpec
+from tally.vda5050.messages import (
+    Action,
+    ActionParameter,
+    ActionStatus,
+    BlockingType,
+    Connection,
+    ConnectionState,
+    InstantActions,
+    Order,
+    OrderEdge,
+    OrderNode,
+    State,
+    Visualization,
+)
+from tally.vda5050.topics import Topic, all_humans, all_robots, parse_robot_topic, robot_topic
+from tally.world.sitemap import NodeKind, Route, SiteMap, User
+from tally.world.world import carried_by
+
+SENDER = "einsatzleiter"
+ON_NODE_TOLERANCE_M = 0.05
+MAX_REJECTIONS = 3
+CAPABILITY_NAMES = {TRANSPORT: "Transport", INSPECT: "Kontrolle"}
+
+
+@dataclass
+class Goal:
+    id: str
+    text: str
+    tasks: tuple[str, ...]
+    done: bool = False
+
+
+@dataclass
+class Plan:
+    """A route for one robot with the actions to run on the way."""
+
+    nodes: tuple[str, ...]
+    edges: tuple[str, ...]
+    actions: dict[int, list[Action]]  # index in ``nodes`` -> actions there
+    claims: dict[str, int]  # bay -> index in ``nodes``
+    first_stop: str
+    distance_m: float  # to the first stop
+    eta_s: float  # to the first stop
+    drop_node: str | None = None
+
+
+@dataclass
+class RobotView:
+    """What the dispatcher believes about one robot."""
+
+    spec: RobotSpec
+    state: State | None = None
+    last_seen: float | None = None
+    x: float | None = None
+    y: float | None = None
+    online: bool = False
+    failed: bool = False
+    failure_reason: str | None = None
+    order_id: str | None = None  # our order the robot is working on
+    order_kind: str | None = None  # "task" or "park"
+    task_id: str | None = None
+    awaiting: bool = False  # order sent, not yet confirmed by a state
+    cancelling: bool = False  # cancelOrder sent, not yet confirmed
+    route: tuple[str, ...] = ()
+    claims: dict[str, int] = field(default_factory=dict)  # bay -> sequence id in the current order
+    stuck_reported: bool = False
+    order_header_id: int = 0
+    instant_header_id: int = 0
+
+    @property
+    def serial(self) -> str:
+        return self.spec.serial_number
+
+    @property
+    def name(self) -> str:
+        return self.spec.name
+
+
+class Dispatcher:
+    def __init__(
+        self,
+        sim: Simulation,
+        bus: MessageBus,
+        site: SiteMap,
+        fleet: Sequence[RobotSpec],
+        inventory: Mapping[str, str],
+        *,
+        state_timeout_s: float = 12.0,
+        tick_s: float = 1.0,
+        handle_failures: bool = True,
+    ) -> None:
+        self._sim = sim
+        self._bus = bus
+        self.site = site
+        self.logbook = Logbook(sim)
+        self.board = TaskBoard(sim)
+        self.robots: dict[str, RobotView] = {spec.serial_number: RobotView(spec) for spec in fleet}
+        self.humans: dict[str, dict[str, Any]] = {}
+        self.inventory: dict[str, str] = dict(inventory)  # believed location of every item
+        self.blocked: dict[str, str] = {}  # closed node -> robot that lies there
+        self.claims: dict[str, str] = {}  # reserved bay -> robot
+        self.goals: dict[str, Goal] = {}
+        self.meldungen: list[LogEntry] = []
+        self.state_timeout_s = state_timeout_s
+        self.handle_failures = handle_failures
+        self._tick_s = tick_s
+        self._order_counter = 0
+        self._decide_pending = False
+
+    # ------------------------------------------------------------------ wiring
+    def start(self) -> None:
+        self._bus.subscribe(all_robots(Topic.STATE), self._on_state)
+        self._bus.subscribe(all_robots(Topic.CONNECTION), self._on_connection)
+        self._bus.subscribe(all_robots(Topic.VISUALIZATION), self._on_visualization)
+        self._bus.subscribe(all_humans(), self._on_human)
+        self._sim.at(self._sim.now + self._tick_s, Priority.BRAIN, self._tick)
+
+    def _view(self, topic: str) -> RobotView | None:
+        parsed = parse_robot_topic(topic)
+        return self.robots.get(parsed[1]) if parsed is not None else None
+
+    def _request_decide(self) -> None:
+        if not self._decide_pending:
+            self._decide_pending = True
+            self._sim.at(self._sim.now, Priority.BRAIN, self._decide)
+
+    def _tick(self) -> None:
+        if self.handle_failures:
+            for view in self._views():
+                if view.failed or view.last_seen is None:
+                    continue
+                if self._sim.now - view.last_seen > self.state_timeout_s:
+                    self._fail(
+                        view,
+                        f"seit {self.state_timeout_s:.0f} s keine Zustandsmeldung von ihm kam",
+                        "timeout",
+                    )
+        self._request_decide()
+        self._sim.at(self._sim.now + self._tick_s, Priority.BRAIN, self._tick)
+
+    def _views(self) -> list[RobotView]:
+        return [self.robots[serial] for serial in sorted(self.robots)]
+
+    # ------------------------------------------------------------------ incoming messages
+    def _on_state(self, topic: str, payload: Payload) -> None:
+        view = self._view(topic)
+        if view is None:
+            return
+        try:
+            state = State.from_wire(payload)
+        except ValidationError:
+            return
+        view.state = state
+        view.last_seen = self._sim.now
+        view.online = True
+        if state.mobile_robot_position is not None:
+            view.x, view.y = state.mobile_robot_position.x, state.mobile_robot_position.y
+        if view.failed:
+            return
+        if view.awaiting:
+            if state.order_id == view.order_id:
+                view.awaiting = False
+            else:
+                rejection = next(
+                    (
+                        error
+                        for error in state.errors
+                        for reference in error.error_references
+                        if reference.reference_key == "orderId" and reference.reference_value == view.order_id
+                    ),
+                    None,
+                )
+                if rejection is not None:
+                    self._order_rejected(view, rejection.error_type)
+        if view.order_id is not None and not view.awaiting and state.order_id == view.order_id:
+            self._update_inventory(view, state)
+            for bay, sequence_id in list(view.claims.items()):
+                if state.last_node_sequence_id > sequence_id:
+                    self._release(view, bay)
+        fatal = state.fatal_error()
+        if fatal is not None and self.handle_failures:
+            self._fail(
+                view,
+                f"er einen schweren Fehler meldet ({fatal.error_description or fatal.error_type})",
+                "fatal",
+            )
+        self._request_decide()
+
+    def _on_connection(self, topic: str, payload: Payload) -> None:
+        view = self._view(topic)
+        if view is None:
+            return
+        try:
+            connection = Connection.from_wire(payload)
+        except ValidationError:
+            return
+        if connection.connection_state == ConnectionState.ONLINE:
+            view.online = True
+            return
+        view.online = False
+        if connection.connection_state == ConnectionState.CONNECTION_BROKEN and self.handle_failures:
+            self._fail(view, "die Verbindung zu ihm abgebrochen ist", "connection")
+            self._request_decide()
+
+    def _on_visualization(self, topic: str, payload: Payload) -> None:
+        view = self._view(topic)
+        if view is None:
+            return
+        try:
+            message = Visualization.from_wire(payload)
+        except ValidationError:
+            return
+        if message.mobile_robot_position is not None:
+            view.x, view.y = message.mobile_robot_position.x, message.mobile_robot_position.y
+
+    def _on_human(self, _topic: str, payload: Payload) -> None:
+        human_id = payload.get("humanId")
+        if isinstance(human_id, str):
+            self.humans[human_id] = payload
+
+    def _update_inventory(self, view: RobotView, state: State) -> None:
+        if view.task_id is None:
+            return
+        task = self.board.get(view.task_id)
+        if task.item is None:
+            return
+        for action in state.action_states:
+            if action.action_status != ActionStatus.FINISHED:
+                continue
+            if action.action_type == "pick":
+                self.inventory[task.item] = carried_by(view.serial)
+            elif action.action_type == "drop" and task.drop_node is not None:
+                self.inventory[task.item] = task.drop_node
+
+    # ------------------------------------------------------------------ goals
+    def clear_zone(self, zone: str, dest_zone: str, *, inspect: bool = True, text: str | None = None) -> Goal:
+        """Goal: bring every item that lies in ``zone`` to ``dest_zone``, then (optionally) check the zone."""
+        bays = self.site.zone_nodes(zone)
+        self.site.zone_nodes(dest_zone)
+        items = sorted(
+            (item for item, location in self.inventory.items() if location in bays), key=_natural_key
+        )
+        goal_id = f"Z{len(self.goals) + 1}"
+        title = text or f"{zone} räumen, alles nach {dest_zone}"
+        parts = [f"{len(items)} Transportaufgabe{'n' if len(items) != 1 else ''}"]
+        if inspect:
+            parts.append("1 Kontrolle")
+        entry = self.logbook.add(
+            EntryKind.ZIEL,
+            f"Ziel {goal_id} angenommen: {title} ({', '.join(parts)})",
+            grund=f"laut Bestand {len(items)} Kiste{'n' if len(items) != 1 else ''} in {zone} "
+            f"{'liegen' if len(items) != 1 else 'liegt'}",
+            data={"goal": goal_id, "zone": zone, "destZone": dest_zone, "items": items},
+        )
+        task_ids: list[str] = []
+        for item in items:
+            source = self.inventory[item]
+            task = Task(
+                id=self.board.next_id(),
+                kind=TaskKind.TRANSPORT,
+                title=f"{item} von {source} nach {dest_zone}",
+                capability=TRANSPORT,
+                goal=goal_id,
+                item=item,
+                source=source,
+                dest_zone=dest_zone,
+            )
+            self.board.add(task, entry.seq)
+            task_ids.append(task.id)
+        if inspect:
+            task = Task(
+                id=self.board.next_id(),
+                kind=TaskKind.INSPECT,
+                title=f"Kontrolle: ist {zone} leer?",
+                capability=INSPECT,
+                goal=goal_id,
+                zone=zone,
+                depends_on=tuple(task_ids),
+            )
+            self.board.add(task, entry.seq)
+            task_ids.append(task.id)
+        goal = Goal(goal_id, title, tuple(task_ids))
+        self.goals[goal_id] = goal
+        self._request_decide()
+        return goal
+
+    # ------------------------------------------------------------------ the decision round
+    def _decide(self) -> None:
+        self._decide_pending = False
+        self._check_completions()
+        if self.handle_failures:
+            self._reroute()
+        self._allocate()
+        self._park()
+        self._check_goals()
+
+    def _is_free(self, view: RobotView) -> bool:
+        return (
+            view.state is not None
+            and not view.failed
+            and not view.awaiting
+            and not view.cancelling
+            and view.order_id is None
+        )
+
+    def _route(self, start: str, goal: str) -> Route | None:
+        return self.site.route(start, goal, User.ROBOT, blocked=self.blocked.keys())
+
+    # ---------------------------------------------- completions
+    def _check_completions(self) -> None:
+        for view in self._views():
+            state = view.state
+            if view.failed or state is None or view.order_id is None or view.awaiting:
+                continue
+            if state.order_id != view.order_id or not state.order_finished:
+                continue
+            reached_end = bool(view.route) and state.last_node_id == view.route[-1]
+            all_done = all(a.action_status == ActionStatus.FINISHED for a in state.action_states)
+            if view.cancelling and not (reached_end and all_done):
+                view.cancelling = False
+                self._after_cancel(view)
+                continue
+            view.cancelling = False
+            self._complete(view, state)
+
+    def _complete(self, view: RobotView, state: State) -> None:
+        task = self.board.get(view.task_id) if view.task_id is not None else None
+        self._clear_order(view)
+        if task is None:
+            return
+        failed = next((a for a in state.action_states if a.action_status == ActionStatus.FAILED), None)
+        if failed is not None:
+            self._block(
+                task,
+                f"{view.name} die Aktion '{failed.action_type}' nicht ausführen konnte "
+                f"({failed.action_result or 'ohne Angabe'})",
+            )
+            return
+        if task.kind is TaskKind.TRANSPORT:
+            task.note = f"{task.item} liegt in {task.drop_node}"
+            text = f"{task.id} erledigt: {view.name} hat {task.item} in {task.drop_node} abgestellt"
+        else:
+            result = (
+                next((a.action_result for a in state.action_states if a.action_type == "inspect"), None) or ""
+            )
+            left = [item for item in result.removeprefix("items=").split(",") if item]
+            if left:
+                task.note = f"nicht leer: {', '.join(left)}"
+                text = (
+                    f"{task.id} erledigt: {view.name} meldet, {task.zone} ist nicht leer ({', '.join(left)})"
+                )
+            else:
+                task.note = "leer"
+                text = f"{task.id} erledigt: {view.name} meldet, {task.zone} ist leer"
+        entry = self.logbook.add(EntryKind.ERLEDIGT, text, robot=view.serial, task=task.id)
+        self.board.change(task, TaskStatus.ERLEDIGT, entry.seq, robot=view.serial)
+
+    def _clear_order(self, view: RobotView, *, keep_task: bool = False) -> None:
+        view.order_id = None
+        view.order_kind = None
+        view.route = ()
+        view.awaiting = False
+        if not keep_task:
+            view.task_id = None
+
+    def _order_rejected(self, view: RobotView, error_type: str) -> None:
+        task = self.board.get(view.task_id) if view.task_id is not None else None
+        self._release_all(view)
+        self._clear_order(view)
+        if task is None:
+            self.logbook.add(
+                EntryKind.BEOBACHTUNG,
+                f"{view.name} hat einen Auftrag abgelehnt ({error_type})",
+                robot=view.serial,
+            )
+            return
+        task.rejections += 1
+        if task.rejections >= MAX_REJECTIONS:
+            self._block(
+                task, f"Roboter den Auftrag {task.rejections}-mal abgelehnt haben (zuletzt {error_type})"
+            )
+            return
+        entry = self.logbook.add(
+            EntryKind.BEOBACHTUNG,
+            f"{view.name} hat den Auftrag für {task.id} abgelehnt ({error_type}); {task.id} ist wieder offen",
+            robot=view.serial,
+            task=task.id,
+        )
+        self.board.change(task, TaskStatus.OFFEN, entry.seq)
+
+    # ---------------------------------------------- breakdowns
+    def _fail(self, view: RobotView, grund: str, detected_by: str) -> None:
+        if view.failed:
+            return
+        view.failed = True
+        view.failure_reason = grund
+        state = view.state
+        node = state.last_node_id if state is not None else view.spec.home
+        entry = self.logbook.add(
+            EntryKind.AUSFALL,
+            f"{view.name} gilt als ausgefallen",
+            grund=grund,
+            robot=view.serial,
+            task=view.task_id,
+            data={"node": node, "erkanntDurch": detected_by},
+        )
+        closed = [node]
+        if state is not None and state.node_states:
+            x0, y0 = self.site.position(node)
+            off_node = (
+                view.x is not None
+                and view.y is not None
+                and math.hypot(view.x - x0, view.y - y0) > ON_NODE_TOLERANCE_M
+            )
+            if state.driving or off_node:
+                closed.append(state.node_states[0].node_id)
+        for closed_node in closed:
+            if closed_node in self.blocked:
+                continue
+            self.blocked[closed_node] = view.serial
+            where = (
+                "dort liegen geblieben ist"
+                if closed_node == node
+                else f"auf dem Weg von {node} dorthin liegen geblieben ist"
+            )
+            self.logbook.add(
+                EntryKind.SPERRUNG,
+                f"Knoten {closed_node} ist für den Verkehr gesperrt",
+                grund=f"{view.name} {where}",
+                robot=view.serial,
+                data={"node": closed_node},
+            )
+        self._release_all(view)
+        task = self.board.get(view.task_id) if view.task_id is not None else None
+        self._clear_order(view)
+        view.cancelling = False
+        if task is None or task.terminal:
+            return
+        loaded = task.item is not None and self.inventory.get(task.item) == carried_by(view.serial)
+        if loaded:
+            self._block(
+                task,
+                f"{task.item} auf dem ausgefallenen {view.name} bei {node} liegt und geborgen werden muss",
+            )
+            return
+        task.earlier_robots.append(view.serial)
+        task.drop_node = None
+        self.board.change(task, TaskStatus.OFFEN, entry.seq)
+
+    def _block(self, task: Task, grund: str) -> None:
+        """The task cannot be done by a robot any more: report it to a person."""
+        entry = self.logbook.add(
+            EntryKind.MELDUNG,
+            f"Mensch gefragt: {task.id} ({task.title}) kann nicht ausgeführt werden",
+            grund=grund,
+            task=task.id,
+        )
+        task.note = grund
+        self.board.change(task, TaskStatus.BLOCKIERT, entry.seq)
+        self.meldungen.append(entry)
+
+    # ---------------------------------------------- rerouting
+    def _reroute(self) -> None:
+        if not self.blocked:
+            return
+        for view in self._views():
+            state = view.state
+            if view.failed or state is None or view.order_id is None or view.awaiting or view.cancelling:
+                continue
+            if state.order_id != view.order_id:
+                continue
+            hit = next((n.node_id for n in state.node_states if n.node_id in self.blocked), None)
+            if hit is None:
+                continue
+            dead = self.robots[self.blocked[hit]].name
+            entry = self.logbook.add(
+                EntryKind.UMLEITUNG,
+                f"{view.name} hält am nächsten Knoten an",
+                grund=f"sein Weg über {hit} führt und {hit} durch den ausgefallenen {dead} gesperrt ist",
+                robot=view.serial,
+                task=view.task_id,
+                data={"node": hit},
+            )
+            message = InstantActions(
+                header_id=view.instant_header_id,
+                timestamp=timebase.timestamp(self._sim.now),
+                manufacturer=view.spec.manufacturer,
+                serial_number=view.serial,
+                actions=[
+                    Action(
+                        action_type="cancelOrder",
+                        action_id=f"{view.order_id}-cancel",
+                        action_descriptor=entry.reference,
+                        blocking_type=BlockingType.NONE,
+                    )
+                ],
+            )
+            view.instant_header_id += 1
+            view.cancelling = True
+            self._bus.publish(
+                robot_topic(view.spec.manufacturer, view.serial, Topic.INSTANT_ACTIONS),
+                message.to_wire(),
+                sender=SENDER,
+            )
+
+    def _after_cancel(self, view: RobotView) -> None:
+        """The robot has stopped: continue its task on another way, or give the task up."""
+        task = self.board.get(view.task_id) if view.task_id is not None else None
+        self._clear_order(view, keep_task=True)
+        if task is None or task.terminal:
+            self._release_all(view)
+            view.task_id = None
+            return
+        loaded = task.item is not None and self.inventory.get(task.item) == carried_by(view.serial)
+        plan = self._plan(task, view, loaded=loaded)
+        if plan is not None:
+            entry = self.logbook.add(
+                EntryKind.UMLEITUNG,
+                f"{view.name} setzt {task.id} auf einem anderen Weg fort (nächster Halt {plan.first_stop})",
+                grund="der bisherige Weg über einen gesperrten Knoten führte",
+                robot=view.serial,
+                task=task.id,
+            )
+            self._send_order(view, plan, entry, "task", task)
+            return
+        self._release_all(view)
+        view.task_id = None
+        if loaded:
+            self._block(
+                task,
+                f"{view.name} mit {task.item} keinen freien Weg zu einem Abstellplatz in {task.dest_zone} hat",
+            )
+            return
+        entry = self.logbook.add(
+            EntryKind.UMLEITUNG,
+            f"{task.id} geht zurück in die Liste",
+            grund=f"{view.name} von {self._node(view)} aus keinen freien Weg mehr dafür hat",
+            robot=view.serial,
+            task=task.id,
+        )
+        task.earlier_robots.append(view.serial)
+        task.drop_node = None
+        self.board.change(task, TaskStatus.OFFEN, entry.seq)
+
+    # ---------------------------------------------- allocation
+    def _allocate(self) -> None:
+        while True:
+            free = [view for view in self._views() if self._is_free(view)]
+            ready = self.board.ready()
+            if not ready:
+                return
+            options: list[tuple[float, int, str, Task, RobotView, Plan]] = []
+            for position, task in enumerate(ready):
+                problem = self._permanent_problem(task)
+                if problem is not None:
+                    self._block(task, problem)
+                    continue
+                if task.source is not None and self.claims.get(task.source) is not None:
+                    continue  # another robot is on its way to or in that bay
+                for view in free:
+                    if task.capability not in view.spec.capabilities:
+                        continue
+                    plan = self._plan(task, view, loaded=False)
+                    if plan is not None:
+                        options.append((plan.eta_s, position, view.serial, task, view, plan))
+            if not options:
+                return
+            options.sort(key=lambda option: option[:3])
+            _, _, _, task, view, plan = options[0]
+            rivals = sorted(
+                (option for option in options if option[3] is task), key=lambda option: (option[0], option[2])
+            )
+            self._assign(task, view, plan, [(option[4], option[5]) for option in rivals])
+
+    def _assign(self, task: Task, view: RobotView, plan: Plan, rivals: list[tuple[RobotView, Plan]]) -> None:
+        capability = CAPABILITY_NAMES.get(task.capability, task.capability)
+        if len(rivals) > 1:
+            second_view, second_plan = rivals[1]
+            grund = (
+                f"er von den freien Robotern am schnellsten am ersten Halt {plan.first_stop} ist "
+                f"({plan.distance_m:.0f} m, {plan.eta_s:.0f} s; nächster wäre {second_view.name} "
+                f"mit {second_plan.distance_m:.0f} m, {second_plan.eta_s:.0f} s)"
+            )
+        else:
+            grund = (
+                f"er als einziger freier Roboter mit der Fähigkeit {capability} die Aufgabe gerade ausführen kann "
+                f"({plan.distance_m:.0f} m, {plan.eta_s:.0f} s bis {plan.first_stop})"
+            )
+        data = {
+            "firstStop": plan.first_stop,
+            "chosen": view.serial,
+            "candidates": [
+                {
+                    "robot": rival.serial,
+                    "node": self._node(rival),
+                    "distanceM": round(rival_plan.distance_m, 3),
+                    "etaS": round(rival_plan.eta_s, 3),
+                }
+                for rival, rival_plan in rivals
+            ],
+        }
+        if task.earlier_robots:
+            before = self.robots[task.earlier_robots[-1]].name
+            kind = EntryKind.NEUVERGABE
+            text = f"{task.id} ({task.title}) neu vergeben an {view.name}, vorher {before}"
+        else:
+            kind = EntryKind.ZUTEILUNG
+            text = f"{task.id} ({task.title}) geht an {view.name}"
+        entry = self.logbook.add(kind, text, grund=grund, robot=view.serial, task=task.id, data=data)
+        task.drop_node = plan.drop_node
+        self.board.change(task, TaskStatus.ZUGETEILT, entry.seq, robot=view.serial)
+        self._send_order(view, plan, entry, "task", task)
+
+    def _permanent_problem(self, task: Task) -> str | None:
+        """Why no robot will ever be able to do ``task`` (as things stand), or ``None``."""
+        capable = [v for v in self._views() if not v.failed and task.capability in v.spec.capabilities]
+        capability = CAPABILITY_NAMES.get(task.capability, task.capability)
+        if not capable:
+            return f"kein einsatzfähiger Roboter mit der Fähigkeit {capability} mehr da ist"
+        if task.kind is TaskKind.TRANSPORT:
+            assert task.source is not None
+            assert task.dest_zone is not None
+            if task.source in self.blocked:
+                dead = self.robots[self.blocked[task.source]].name
+                return f"der Abholort {task.source} durch den ausgefallenen {dead} gesperrt ist"
+            drops = [bay for bay in self.site.zone_nodes(task.dest_zone) if bay not in self.blocked]
+            if not any(self._route(task.source, bay) is not None for bay in drops):
+                return (
+                    f"es von {task.source} keinen freien Weg zu einem Abstellplatz in {task.dest_zone} gibt"
+                )
+            if not any(self._reachable(view, task.source) for view in capable):
+                return f"kein einsatzfähiger Roboter den Abholort {task.source} noch erreichen kann"
+            return None
+        assert task.zone is not None
+        bays = [bay for bay in self.site.zone_nodes(task.zone) if bay not in self.blocked]
+        if not any(self._reachable(view, bay) for view in capable for bay in bays):
+            return (
+                f"kein einsatzfähiger Roboter mit der Fähigkeit {capability} {task.zone} noch erreichen kann"
+            )
+        return None
+
+    def _reachable(self, view: RobotView, goal: str) -> bool:
+        return self._route(self._node(view), goal) is not None
+
+    def _node(self, view: RobotView) -> str:
+        return view.state.last_node_id if view.state is not None else view.spec.home
+
+    def _usable(self, bay: str, view: RobotView) -> bool:
+        """``view`` may be sent to ``bay``: not closed, not reserved by another robot, and there is a way
+        out of it again (otherwise the robot would be trapped there)."""
+        if bay in self.blocked or self.claims.get(bay, view.serial) != view.serial:
+            return False
+        return self._has_exit(bay)
+
+    def _has_exit(self, node_id: str) -> bool:
+        return any(exit_node not in self.blocked for exit_node in self.site.exits(node_id, User.ROBOT))
+
+    def _parking(self, view: RobotView) -> tuple[str, Route] | None:
+        """Where ``view`` should park: its own spot if it can get in and out; otherwise the nearest spot
+        nobody else needs, preferring one it can leave again. ``None`` if there is no way to any."""
+        start = self._node(view)
+        own = self._route(start, view.spec.home)
+        if own is not None and self._has_exit(view.spec.home):
+            return view.spec.home, own
+        taken = {v.spec.home for v in self._views() if not v.failed and v is not view}
+        spare = [
+            (not self._has_exit(node.id), route.length, node.id, route)
+            for node in self.site.nodes.values()
+            if node.kind is NodeKind.PARK
+            and node.id not in taken
+            and node.id not in self.blocked
+            and self.claims.get(node.id, view.serial) == view.serial
+            and (route := self._route(start, node.id)) is not None
+        ]
+        if not spare:
+            return None
+        _, _, node_id, route = min(spare, key=lambda option: option[:3])  # spots with a way out first
+        return node_id, route
+
+    def _plan(self, task: Task, view: RobotView, *, loaded: bool) -> Plan | None:
+        """Route and actions for ``view`` to do (or finish) ``task`` from where it stands; ``None`` if it
+        cannot be done right now."""
+        start = self._node(view)
+        if task.kind is TaskKind.INSPECT:
+            assert task.zone is not None
+            legs = [
+                (route, bay)
+                for bay in self.site.zone_nodes(task.zone)
+                if self._usable(bay, view) and (route := self._route(start, bay)) is not None
+            ]
+            if not legs:
+                return None
+            route, bay = min(legs, key=lambda leg: (leg[0].length, leg[1]))
+            action = Action(
+                action_type="inspect",
+                action_id=f"{task.id}-inspect-{self._order_counter + 1}",
+                action_parameters=[ActionParameter(key="zone", value=task.zone)],
+            )
+            last = len(route.nodes) - 1
+            return Plan(
+                route.nodes,
+                route.edges,
+                {last: [action]},
+                {bay: last},
+                bay,
+                route.length,
+                route.length / view.spec.speed_mps,
+            )
+        assert task.item is not None
+        assert task.source is not None
+        assert task.dest_zone is not None
+        origin = start if loaded else task.source
+        to_source: Route | None = Route((start,), (), 0.0)
+        if not loaded:
+            if not self._usable(task.source, view):
+                return None
+            to_source = self._route(start, task.source)
+            if to_source is None:
+                return None
+        assert to_source is not None
+        drops = [
+            (route, bay)
+            for bay in self.site.zone_nodes(task.dest_zone)
+            if self._usable(bay, view) and (route := self._route(origin, bay)) is not None
+        ]
+        if not drops:
+            return None
+        to_drop, drop = min(drops, key=lambda leg: (leg[0].length, leg[1]))
+        nodes = (*to_source.nodes, *to_drop.nodes[1:])
+        edges = (*to_source.edges, *to_drop.edges)
+        suffix = self._order_counter + 1
+        parameters = [ActionParameter(key="loadId", value=task.item)]
+        actions: dict[int, list[Action]] = {
+            len(nodes) - 1: [
+                Action(action_type="drop", action_id=f"{task.id}-drop-{suffix}", action_parameters=parameters)
+            ]
+        }
+        claims = {drop: len(nodes) - 1}
+        if loaded:
+            first_stop, distance = drop, to_drop.length
+        else:
+            pick_index = len(to_source.nodes) - 1
+            actions[pick_index] = [
+                Action(action_type="pick", action_id=f"{task.id}-pick-{suffix}", action_parameters=parameters)
+            ]
+            claims[task.source] = pick_index
+            first_stop, distance = task.source, to_source.length
+        return Plan(nodes, edges, actions, claims, first_stop, distance, distance / view.spec.speed_mps, drop)
+
+    # ---------------------------------------------- parking
+    def _park(self) -> None:
+        for view in self._views():
+            if not self._is_free(view):
+                continue
+            node = self._node(view)
+            home = view.spec.home
+            if self.site.node(node).kind is NodeKind.PARK:
+                continue
+            parking = self._parking(view)
+            if parking is None:
+                if not view.stuck_reported:
+                    view.stuck_reported = True
+                    entry = self.logbook.add(
+                        EntryKind.MELDUNG,
+                        f"Mensch gefragt: {view.name} steht bei {node} fest",
+                        grund="es von dort keinen freien Weg zu einem Parkplatz gibt",
+                        robot=view.serial,
+                    )
+                    self.meldungen.append(entry)
+                continue
+            target, route = parking
+            waiting = sum(1 for task in self.board if task.status is TaskStatus.OFFEN)
+            if waiting == 0:
+                grund = f"es keine offene Aufgabe mehr gibt und er {node} freigeben soll"
+            elif waiting == 1:
+                grund = f"die eine offene Aufgabe für ihn gerade nicht ausführbar ist und er {node} freigeben soll"
+            else:
+                grund = (
+                    f"keine der {waiting} offenen Aufgaben für ihn gerade ausführbar ist "
+                    f"und er {node} freigeben soll"
+                )
+            if target == home:
+                text = f"{view.name} fährt auf seinen Parkplatz {home}"
+                claims: dict[str, int] = {}
+            else:
+                text = f"{view.name} fährt auf den freien Parkplatz {target} statt auf seinen eigenen {home}"
+                grund += f" und {home} wegen einer Sperrung nicht mehr nutzbar ist"
+                claims = {target: len(route.nodes) - 1}
+            entry = self.logbook.add(EntryKind.PARKEN, text, grund=grund, robot=view.serial)
+            plan = Plan(
+                route.nodes, route.edges, {}, claims, target, route.length, route.length / view.spec.speed_mps
+            )
+            self._send_order(view, plan, entry, "park", None)
+
+    # ---------------------------------------------- goals
+    def _check_goals(self) -> None:
+        for goal in self.goals.values():
+            if goal.done:
+                continue
+            tasks = [self.board.get(task_id) for task_id in goal.tasks]
+            if not all(task.terminal for task in tasks):
+                continue
+            goal.done = True
+            done = sum(1 for task in tasks if task.status is TaskStatus.ERLEDIGT)
+            blocked = len(tasks) - done
+            text = f"Ziel {goal.id} abgeschlossen: {done} von {len(tasks)} Aufgaben erledigt"
+            if blocked:
+                text += f", {blocked} blockiert und an einen Menschen gemeldet"
+            self.logbook.add(
+                EntryKind.BEOBACHTUNG, text, data={"goal": goal.id, "done": done, "blocked": blocked}
+            )
+
+    # ---------------------------------------------- sending
+    def _release(self, view: RobotView, bay: str) -> None:
+        view.claims.pop(bay, None)
+        if self.claims.get(bay) == view.serial:
+            del self.claims[bay]
+
+    def _release_all(self, view: RobotView) -> None:
+        for bay in list(view.claims):
+            self._release(view, bay)
+
+    def _send_order(self, view: RobotView, plan: Plan, entry: LogEntry, kind: str, task: Task | None) -> None:
+        self._order_counter += 1
+        order_id = f"A{self._order_counter:04d}"
+        label = task.id if task is not None else "Parken"
+        order = Order(
+            header_id=view.order_header_id,
+            timestamp=timebase.timestamp(self._sim.now),
+            manufacturer=view.spec.manufacturer,
+            serial_number=view.serial,
+            order_id=order_id,
+            order_update_id=0,
+            order_description=f"{entry.reference}: {label}",
+            nodes=[
+                OrderNode(node_id=node_id, sequence_id=2 * index, actions=plan.actions.get(index, []))
+                for index, node_id in enumerate(plan.nodes)
+            ],
+            edges=[
+                OrderEdge(edge_id=edge_id, sequence_id=2 * index + 1)
+                for index, edge_id in enumerate(plan.edges)
+            ],
+        )
+        view.order_header_id += 1
+        view.order_id = order_id
+        view.order_kind = kind
+        view.task_id = task.id if task is not None else None
+        view.awaiting = True
+        view.route = plan.nodes
+        start = plan.nodes[0]
+        claims = {bay: 2 * index for bay, index in plan.claims.items()}
+        if self.claims.get(start) == view.serial and start not in claims:
+            claims[start] = 0  # still standing in the bay of the previous order
+        for bay in list(view.claims):
+            if bay not in claims:
+                self._release(view, bay)
+        for bay, sequence_id in claims.items():
+            self.claims[bay] = view.serial
+            view.claims[bay] = sequence_id
+        self._bus.publish(
+            robot_topic(view.spec.manufacturer, view.serial, Topic.ORDER), order.to_wire(), sender=SENDER
+        )
+
+    # ------------------------------------------------------------------ views for people
+    def idle(self) -> bool:
+        """Nothing left to do: every task has ended and every working robot stands still on a parking spot
+        (or is stuck and reported)."""
+        if not self.board.all_terminal():
+            return False
+        for view in self._views():
+            if view.failed or view.state is None:
+                continue
+            if not self._is_free(view):
+                return False
+            if self.site.node(self._node(view)).kind is not NodeKind.PARK and not view.stuck_reported:
+                return False
+        return True
+
+    def robot_status(self, view: RobotView) -> tuple[str, str]:
+        """Short status and a sentence about what the robot is doing, for the map."""
+        if view.failed:
+            return "ausgefallen", f"ausgefallen bei {self._node(view)}"
+        if view.state is None:
+            return "unbekannt", "noch keine Meldung"
+        waiting = next((i for i in view.state.information if i.info_type == "WAITING_FOR_NODE"), None)
+        suffix = f" ({waiting.info_descriptor})" if waiting is not None and waiting.info_descriptor else ""
+        if view.order_kind == "task" and view.task_id is not None:
+            task = self.board.get(view.task_id)
+            return ("wartet" if waiting else "arbeitet"), f"{task.id}: {task.title}{suffix}"
+        if view.order_kind == "park":
+            return ("wartet" if waiting else "parkt"), f"fährt zum Parkplatz {view.spec.home}{suffix}"
+        return "frei", f"frei bei {self._node(view)}"
+
+    def snapshot(self) -> dict[str, Any]:
+        """Everything a screen needs, as plain data."""
+        robots = []
+        for view in self._views():
+            status, activity = self.robot_status(view)
+            robots.append(
+                {
+                    "id": view.serial,
+                    "name": view.name,
+                    "manufacturer": view.spec.manufacturer,
+                    "capabilities": list(view.spec.capabilities),
+                    "x": view.x,
+                    "y": view.y,
+                    "node": self._node(view),
+                    "status": status,
+                    "activity": activity,
+                    "task": view.task_id,
+                    "stateOfCharge": view.state.power_supply.state_of_charge if view.state else None,
+                    "loads": [load.load_id for load in view.state.loads] if view.state else [],
+                }
+            )
+        humans = [
+            {
+                "id": human_id,
+                "name": payload.get("name"),
+                "role": payload.get("role"),
+                "x": payload.get("position", {}).get("x"),
+                "y": payload.get("position", {}).get("y"),
+                "node": payload.get("lastNodeId"),
+                "activity": payload.get("activity"),
+            }
+            for human_id, payload in sorted(self.humans.items())
+        ]
+        return {
+            "t": self._sim.now,
+            "zeit": timebase.clock_text(self._sim.now),
+            "robots": robots,
+            "humans": humans,
+            "tasks": self.board.to_dicts(),
+            "goals": [
+                {"id": g.id, "text": g.text, "tasks": list(g.tasks), "done": g.done}
+                for g in self.goals.values()
+            ],
+            "blocked": dict(sorted(self.blocked.items())),
+            "inventory": dict(sorted(self.inventory.items(), key=lambda pair: _natural_key(pair[0]))),
+            "meldungen": [entry.to_dict() for entry in self.meldungen],
+            "logbook": self.logbook.to_dicts(),
+        }
+
+
+def _natural_key(text: str) -> tuple[str, int]:
+    """Sort key that puts K2 before K10."""
+    head = text.rstrip("0123456789")
+    tail = text[len(head) :]
+    return head, int(tail) if tail else -1
