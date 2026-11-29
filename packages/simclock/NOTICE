@@ -1,0 +1,8 @@
+simclock
+Copyright 2026 the Kortyn authors
+
+This package is derived from Kortyn (https://github.com/erithy25/Kortyn-Robotics),
+file kortyn/virtual_time.py at commit a35cf7d7916eaa5216308f89a81f34907259106a,
+licensed under the Apache License, Version 2.0.
+
+The definitions listed in simclock/provenance.py (SYMBOLS) are taken over verbatim.
