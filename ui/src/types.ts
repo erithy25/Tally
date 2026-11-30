@@ -45,6 +45,9 @@ export interface Robot {
   loads: (string | null)[];
 }
 
+/** Where a person stands with a task: offered, on the way, carrying the crate, crate put down. */
+export type AufgabePhase = "angeboten" | "unterwegs" | "traegt" | "abgestellt" | "";
+
 export interface Human {
   id: string;
   name: string | null;
@@ -53,6 +56,8 @@ export interface Human {
   y: number | null;
   node: string | null;
   activity: string | null;
+  aufgabe: { taskId: string; phase: AufgabePhase } | null;
+  loads: string[];
 }
 
 export type TaskStatus =
@@ -61,7 +66,9 @@ export type TaskStatus =
   | "erledigt"
   | "blockiert"
   | "wartet auf Erlaubnis"
-  | "abgelehnt";
+  | "abgelehnt"
+  | "Mensch gefragt"
+  | "Mensch arbeitet";
 
 export interface Task {
   id: string;
@@ -72,6 +79,26 @@ export interface Task {
   robot: string | null;
   note: string | null;
   freigabe: string | null;
+  mensch: string | null;
+  anleitung: string | null;
+}
+
+export type Antwort = "angenommen" | "erledigt" | "geht_nicht";
+
+/** A guided task for a person: fetch a crate from a broken-down robot (mirrors MenschAufgabe.to_dict()). */
+export interface MenschAufgabe {
+  task: string;
+  kiste: string;
+  roboter: string;
+  ort: string;
+  ziel: string;
+  zielZone: string;
+  status: "sucht" | "gefragt" | "arbeitet" | "erledigt" | "aufgegeben";
+  mensch: string | null;
+  menschName: string | null;
+  anleitung: string;
+  abgestelltIn: string | null;
+  angebote: { mensch: string; ergebnis: string; grund: string }[];
 }
 
 export interface LogEntry {
@@ -119,6 +146,7 @@ export interface Zustand {
   blocked: Record<string, string>;
   inventory: Record<string, string>;
   meldungen: LogEntry[];
+  menschAufgaben: MenschAufgabe[];
   freigaben: Freigabe[];
   rueckfragen: LogEntry[];
   logbook: LogEntry[];
@@ -128,4 +156,7 @@ export interface Zustand {
   planung: Planung;
   modell: string | null;
   seed: number;
+  /** Who answers the tasks for people: the buttons on this screen, or the simulated people themselves. */
+  menschen: "bildschirm" | "selbst";
+  hinweis: string;
 }

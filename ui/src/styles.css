@@ -355,6 +355,11 @@ main {
   color: var(--bad);
 }
 
+.traegt {
+  color: var(--text);
+  font-weight: 500;
+}
+
 /* ---- goal ---- */
 .ziel form {
   display: flex;
@@ -423,6 +428,37 @@ main {
   color: var(--bad);
 }
 
+/* ---- tasks for people ---- */
+.menschen-aufgaben {
+  border-color: var(--human);
+  background: #faf5fd;
+}
+
+.menschen-aufgaben .anfrage + .anfrage {
+  margin-top: 0.7rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid #e6d8ef;
+}
+
+.menschen-aufgaben .anleitung {
+  font-size: 1.05rem;
+}
+
+.menschen-aufgaben .hinweis {
+  margin: 0 0 0.4rem;
+  color: var(--human);
+}
+
+.knoepfe button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.human-aufgabe path {
+  stroke: var(--text);
+  stroke-width: 0.35;
+}
+
 /* ---- tasks ---- */
 .aufgaben table {
   width: 100%;
@@ -469,6 +505,12 @@ main {
 .stand-wartet-auf-Erlaubnis {
   background: #fff3d6;
   color: var(--warn);
+}
+
+.stand-Mensch-gefragt,
+.stand-Mensch-arbeitet {
+  background: #f1e6f8;
+  color: var(--human);
 }
 
 /* ---- logbook ---- */

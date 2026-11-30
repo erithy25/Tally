@@ -36,6 +36,8 @@ function RobotMark({ robot, node }: { robot: Robot; node: MapNode | undefined })
       style={{ transform: `translate(${at.x}px, ${at.y}px)` }}
       data-testid={`robot-${robot.id}`}
       data-status={robot.status}
+      data-loaded={loaded ? "ja" : "nein"}
+      data-node={robot.node}
     >
       <title>{`${robot.name} (${robot.manufacturer}): ${robot.activity}`}</title>
       <circle r={1.9} />
@@ -146,7 +148,7 @@ export function Karte({ karte, zustand }: { karte: SiteMap; zustand: Zustand }) 
           human.x === null || human.y === null ? null : (
             <g
               key={human.id}
-              className="human"
+              className={`human${human.aufgabe ? " human-aufgabe" : ""}`}
               style={{
                 transform: (() => {
                   const at = place(human.x, human.y, human.node ? byId.get(human.node) : undefined, -1);

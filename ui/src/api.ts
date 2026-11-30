@@ -1,4 +1,4 @@
-import type { SiteMap, Zustand } from "./types";
+import type { Antwort, SiteMap, Zustand } from "./types";
 
 export class ApiError extends Error {}
 
@@ -41,6 +41,8 @@ export const api = {
   erlaubnis: (id: string, erteilt: boolean, wer: string) =>
     request<{ ok: boolean }>("api/erlaubnis", { id, erteilt, wer }),
   ausfall: (robot: string, art: "silent" | "fatal") => request<{ ok: boolean }>("api/ausfall", { robot, art }),
+  aufgabe: (task: string, mensch: string, antwort: Antwort) =>
+    request<{ ok: boolean }>("api/aufgabe", { task, mensch, antwort }),
   tempo: (change: { faktor?: number; pausiert?: boolean }) =>
     request<{ tempo: number; pausiert: boolean }>("api/tempo", change),
 };

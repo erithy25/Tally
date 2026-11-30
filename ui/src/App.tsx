@@ -1,7 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError, api } from "./api";
 import { Karte } from "./Karte";
-import type { Freigabe, LogEntry, Robot, SiteMap, Task, Zustand } from "./types";
+import type { Antwort, Freigabe, Human, LogEntry, MenschAufgabe, Robot, SiteMap, Task, Zustand } from "./types";
 
 const POLL_MS = 500;
 const TEMPI = [1, 5, 20] as const;
@@ -167,8 +167,109 @@ function Erlaubnis({ freigaben, onChange }: { freigaben: Freigabe[]; onChange: (
   );
 }
 
-function Aufgaben({ tasks, robots }: { tasks: Task[]; robots: Robot[] }) {
-  const names = useMemo(() => new Map(robots.map((robot) => [robot.id, robot.name])), [robots]);
+/** What the person is doing about the task right now, in one line. */
+function standDerAufgabe(aufgabe: MenschAufgabe, mensch: Human | undefined): string {
+  const name = aufgabe.menschName ?? "jemand";
+  if (aufgabe.status === "sucht") return "Es wird ein freier Mensch gesucht.";
+  if (aufgabe.status === "gefragt") return `Wartet auf die Antwort von ${name}.`;
+  const phase = mensch?.aufgabe?.taskId === aufgabe.task ? mensch.aufgabe.phase : "";
+  if (phase === "abgestellt") return `${name} hat ${aufgabe.kiste} abgestellt. Bitte „Erledigt“ bestätigen.`;
+  return mensch?.activity ? `${name} ${mensch.activity}.` : `${name} ist unterwegs.`;
+}
+
+function MenschenAufgaben({ zustand, onChange }: { zustand: Zustand; onChange: () => void }) {
+  const [fehler, setFehler] = useState<string | null>(null);
+  const offen = zustand.menschAufgaben.filter(
+    (aufgabe) => aufgabe.status === "sucht" || aufgabe.status === "gefragt" || aufgabe.status === "arbeitet",
+  );
+  const antworten = async (aufgabe: MenschAufgabe, antwort: Antwort) => {
+    if (aufgabe.mensch === null) return;
+    try {
+      await api.aufgabe(aufgabe.task, aufgabe.mensch, antwort);
+      setFehler(null);
+      onChange();
+    } catch (error) {
+      setFehler(message(error));
+    }
+  };
+  if (offen.length === 0 && !fehler) return null;
+  const amBildschirm = zustand.menschen === "bildschirm";
+  return (
+    <section className="karte-box menschen-aufgaben" data-testid="menschen-aufgaben">
+      <h2>Aufgaben für Menschen</h2>
+      {zustand.hinweis && <p className="hinweis">{zustand.hinweis}</p>}
+      {fehler && <p className="fehler">{fehler}</p>}
+      {offen.map((aufgabe) => {
+        const mensch = zustand.humans.find((human) => human.id === aufgabe.mensch);
+        const phase = mensch?.aufgabe?.taskId === aufgabe.task ? mensch.aufgabe.phase : "";
+        return (
+          <div
+            key={aufgabe.task}
+            className="anfrage"
+            data-testid={`mensch-aufgabe-${aufgabe.task}`}
+            data-status={aufgabe.status}
+            data-mensch={aufgabe.mensch ?? ""}
+            data-phase={phase}
+          >
+            <p className="anleitung">
+              <strong>{aufgabe.anleitung || `${aufgabe.kiste} muss von einem Menschen geholt werden.`}</strong>
+            </p>
+            <p className="grund" data-testid={`mensch-stand-${aufgabe.task}`}>
+              {standDerAufgabe(aufgabe, mensch)}
+            </p>
+            {amBildschirm && aufgabe.status === "gefragt" && (
+              <div className="knoepfe">
+                <button type="button" className="ja" onClick={() => void antworten(aufgabe, "angenommen")}>
+                  Angenommen
+                </button>
+                <button type="button" className="nein" onClick={() => void antworten(aufgabe, "geht_nicht")}>
+                  Geht nicht
+                </button>
+              </div>
+            )}
+            {amBildschirm && aufgabe.status === "arbeitet" && (
+              <div className="knoepfe">
+                <button
+                  type="button"
+                  className="ja"
+                  disabled={phase !== "abgestellt"}
+                  title={phase !== "abgestellt" ? "Geht erst, wenn die Kiste abgestellt ist." : undefined}
+                  onClick={() => void antworten(aufgabe, "erledigt")}
+                >
+                  Erledigt
+                </button>
+                <button
+                  type="button"
+                  className="nein"
+                  disabled={phase === "traegt" || phase === "abgestellt"}
+                  title={
+                    phase === "traegt" || phase === "abgestellt"
+                      ? "Die Kiste ist schon in der Hand: bitte abstellen und „Erledigt“ melden."
+                      : undefined
+                  }
+                  onClick={() => void antworten(aufgabe, "geht_nicht")}
+                >
+                  Geht nicht
+                </button>
+              </div>
+            )}
+            {!amBildschirm && <p className="grund">Die simulierten Menschen antworten selbst.</p>}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+function Aufgaben({ tasks, robots, humans }: { tasks: Task[]; robots: Robot[]; humans: Human[] }) {
+  const names = useMemo(
+    () =>
+      new Map([
+        ...robots.map((robot): [string, string] => [robot.id, robot.name]),
+        ...humans.map((human): [string, string] => [human.id, human.name ?? human.id]),
+      ]),
+    [robots, humans],
+  );
   const done = tasks.filter((task) => task.status === "erledigt").length;
   return (
     <section className="karte-box aufgaben">
@@ -185,18 +286,24 @@ function Aufgaben({ tasks, robots }: { tasks: Task[]; robots: Robot[] }) {
               <th>Nr.</th>
               <th>Aufgabe</th>
               <th>Stand</th>
-              <th>Roboter</th>
+              <th>Wer</th>
             </tr>
           </thead>
           <tbody>
             {tasks.map((task) => (
-              <tr key={task.id} data-testid="aufgabe" data-status={task.status} title={task.note ?? undefined}>
+              <tr
+                key={task.id}
+                data-testid="aufgabe"
+                data-id={task.id}
+                data-status={task.status}
+                title={task.note ?? undefined}
+              >
                 <td>{task.id}</td>
                 <td>{task.title}</td>
                 <td>
                   <span className={`stand stand-${task.status.replaceAll(" ", "-")}`}>{task.status}</span>
                 </td>
-                <td>{task.robot ? (names.get(task.robot) ?? task.robot) : "–"}</td>
+                <td>{(task.robot ?? task.mensch) ? (names.get(task.robot ?? task.mensch ?? "") ?? "–") : "–"}</td>
               </tr>
             ))}
           </tbody>
@@ -258,7 +365,10 @@ function Flotte({ zustand, onChange }: { zustand: Zustand; onChange: () => void 
           <li key={robot.id} data-testid={`zeile-${robot.id}`}>
             <span className={`punkt punkt-${robot.status}`} />
             <span className="name">{robot.name}</span>
-            <span className="tun">{robot.activity}</span>
+            <span className="tun">
+              {robot.activity}
+              {robot.loads.length > 0 && <span className="traegt"> · trägt {robot.loads.join(", ")}</span>}
+            </span>
             {robot.status !== "ausgefallen" && (
               <span className="ausfall">
                 <button
@@ -277,7 +387,10 @@ function Flotte({ zustand, onChange }: { zustand: Zustand; onChange: () => void 
           <li key={human.id}>
             <span className="punkt punkt-mensch" />
             <span className="name">{human.name ?? human.id}</span>
-            <span className="tun">{human.activity ?? ""}</span>
+            <span className="tun">
+              {human.activity ?? ""}
+              {human.loads.length > 0 && <span className="traegt"> · trägt {human.loads.join(", ")}</span>}
+            </span>
           </li>
         ))}
       </ul>
@@ -310,8 +423,9 @@ export function App() {
         </div>
         <div className="rechts">
           <ZielEingabe zustand={zustand} onChange={refresh} />
+          <MenschenAufgaben zustand={zustand} onChange={refresh} />
           <Erlaubnis freigaben={zustand.freigaben} onChange={refresh} />
-          <Aufgaben tasks={zustand.tasks} robots={zustand.robots} />
+          <Aufgaben tasks={zustand.tasks} robots={zustand.robots} humans={zustand.humans} />
           <Logbuch entries={zustand.logbook} total={zustand.logbookTotal} />
         </div>
       </main>

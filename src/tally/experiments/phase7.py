@@ -81,6 +81,9 @@ def figures(runs: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "time_to_accept_s": _spread(
             [a["angenommenT"] - a["detected_at_s"] for _, a in solved if a["angenommenT"] is not None]
         ),
+        "way_to_robot_m": _spread(
+            [o["entfernungM"] for _, a in solved for o in a["angebote"] if o["ergebnis"] == "angenommen"]
+        ),
         "offers": sum(len(aufgabe["angebote"]) for _, aufgabe in aufgaben),
         "offer_results": dict(
             Counter(offer["ergebnis"] for _, aufgabe in aufgaben for offer in aufgabe["angebote"])
@@ -100,6 +103,12 @@ def figures(runs: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "crates_in_store_mean": statistics.fmean(run["crates_in_store"] for run in runs),
         "runs_with_all_8_crates": sum(1 for run in runs if run["crates_in_store"] == 8),
         "end_s": summary["descriptive"]["end_s"],
+        "walked_by_people_m_mean": {
+            human_id: round(statistics.fmean(run["human_distance_m"][human_id] for run in runs), 1)
+            for human_id in sorted(runs[0]["human_distance_m"])
+        }
+        if runs
+        else {},
         "eingriffe": auswertung([run["eingriff_ursachen"] for run in runs]),
         "meldungen": auswertung([run["meldung_ursachen"] for run in runs]),
         "runs_with_all_tasks_ended": summary["h2_2"]["runs_with_all_tasks_ended"],
@@ -124,12 +133,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     for name in AUFBAUTEN:
         before = [measure(seed, **MVP[name]) for seed in seeds]
         after = [measure_phase7(seed, name) for seed in seeds]
+        with_task = [run for run in after if run["mensch_aufgaben"]]
         result["aufbauten"][name] = {
+            "end_s_of_runs_with_task_for_a_person": _spread([run["end_s"] for run in with_task]),
             "vorher": {
                 "crates_in_store_mean": statistics.fmean(run["crates_in_store"] for run in before),
                 "runs_with_all_8_crates": sum(1 for run in before if run["crates_in_store"] == 8),
                 "eingriffe": auswertung([run["eingriff_ursachen"] for run in before]),
                 "end_s": summarize(before)["descriptive"]["end_s"],
+                "end_s_of_runs_with_load_on_dead_robot": _spread(
+                    [run["end_s"] for run in before if LADUNG in run["meldung_ursachen"]]
+                ),
                 "digests": [run["digest"] for run in before],
             },
             "nachher": figures(after),
