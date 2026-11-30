@@ -17,7 +17,14 @@ import pytest
 
 from tally.experiments import phase6
 from tally.experiments.phase3 import kassette_fuer, lade_ziele, standard_welt
-from tally.experiments.phase6 import DURCHLAEUFE, fasse_zusammen, gpu_anteil, messe, perzentil
+from tally.experiments.phase6 import (
+    DURCHLAEUFE,
+    fasse_zusammen,
+    fremde_herkunft,
+    gpu_anteil,
+    messe,
+    perzentil,
+)
 from tally.planner.modell import ModellFehler, OllamaBackend
 from tally.planner.planer import HAUPTMODELL
 
@@ -64,6 +71,9 @@ class Server:
             {"name": HAUPTMODELL, "model": HAUPTMODELL, "digest": "abc", "size": 100, "size_vram": self.vram}
         ]
 
+    def zeige(self, modell: str):
+        return {"details": {"quantization_level": "Q4_K_M"}, "capabilities": ["completion", "thinking"]}
+
     def entlade(self, modell: str) -> None:
         self.entladen.append(modell)
 
@@ -80,6 +90,7 @@ def _rows(sekunden: list[float], ziele: int = 30) -> list[dict[str, Any]]:
             "ausgabe_tokens": 80,
             "tokens_pro_s": 50.0,
             "wie_kassette": True,
+            "denktext_zeichen": 0,
             "antwort": "{}",
         }
         for index, wert in enumerate(sekunden)
@@ -128,6 +139,13 @@ def test_the_pre_registered_run_asks_600_questions_after_one_cold_start_and_deci
     assert summary["falsch"] == []
     assert summary["ziele_mit_immer_gleicher_antwort"] == 30
     assert summary["wie_kassette_in_durchlauf_1"] == 30
+    assert (
+        summary["anfragen_wie_phase_3_in_durchlauf_1"] == 30
+    )  # byte-identical requests, think=false included
+    assert summary["antworten_mit_denktext"] == 0
+    assert ergebnis["umgebung"]["denkmodus"]["think_in_der_anfrage"] is False
+    assert ergebnis["umgebung"]["denkmodus"]["denktext_im_kaltstart_zeichen"] == 0
+    assert ergebnis["umgebung"]["herkunft"]["lokal"] is True
     assert summary["tokens_pro_s_median"] == 50.0
     assert summary["faktor_gegen_cpu_median"] == 9.1
     assert ergebnis["abgebrochen"] is None
@@ -187,6 +205,42 @@ def test_a_model_that_is_not_fully_in_video_memory_is_not_measured_as_gpu():
     assert not erzwungen["summary"]["gueltig_als_gpu_messung"]
     assert erzwungen["summary"]["h6_1_median_unter_schwelle"] == "nicht entschieden"
     assert erzwungen["umgebung"]["gpu_anteil_nach_laden"] == 0.6
+
+
+def test_a_cloud_model_is_refused_before_anything_is_asked():
+    uhr = Uhr()
+    server = Server(uhr)
+    server.zeige = lambda modell: {"remote_host": "https://ollama.com:443", "remote_model": "qwen3:8b"}  # type: ignore[method-assign]
+    with pytest.raises(ModellFehler, match="nicht auf diesem Rechner gerechnet \\(remote_host="):
+        messe(server, HAUPTMODELL, ZIELE, WELT, zeit=uhr)
+    assert (server.fragen, server.entladen) == (0, [])
+    assert fremde_herkunft("qwen3:8b", {"details": {}, "remote_host": ""}) == []
+    assert fremde_herkunft("qwen3-coder:480b-cloud", {}) == [
+        "Name 'qwen3-coder:480b-cloud' bezeichnet ein Cloud-Modell"
+    ]
+
+
+def test_thinking_text_despite_think_false_stops_the_run_or_makes_it_invalid():
+    class Denker(Server):
+        def __init__(self, uhr: Uhr, denkt_bei: int) -> None:
+            super().__init__(uhr)
+            self.denkt_bei = denkt_bei
+
+        def chat(self, request):
+            antwort = super().chat(request)
+            self.last_stats["denktext_zeichen"] = 120 if self.fragen == self.denkt_bei else 0
+            return antwort
+
+    uhr = Uhr()
+    server = Denker(uhr, denkt_bei=1)
+    with pytest.raises(ModellFehler, match="trotz think=false Denktext geliefert \\(120 Zeichen\\)"):
+        messe(server, HAUPTMODELL, ZIELE, WELT, zeit=uhr)
+    assert server.fragen == 1  # stopped after the cold start
+    uhr = Uhr()
+    summary = messe(Denker(uhr, denkt_bei=40), HAUPTMODELL, ZIELE, WELT, zeit=uhr)["summary"]
+    assert summary["antworten_mit_denktext"] == 1
+    assert not summary["gueltig_als_gpu_messung"]
+    assert summary["h6_1_median_unter_schwelle"] == "nicht entschieden"
 
 
 def test_a_server_that_dies_midway_keeps_what_was_measured_and_decides_nothing():
@@ -276,6 +330,7 @@ def test_the_ollama_back_end_reads_load_state_timings_and_error_texts(monkeypatc
         },
         "/api/ps": {"models": [{"name": "qwen3:8b", "size": 6, "size_vram": 6}, "kaputt"]},
         "/api/generate": {"done": True},
+        "/api/show": {"details": {"quantization_level": "Q4_K_M"}, "capabilities": ["completion"]},
         "/api/version": {"version": "1.2.3"},
     }
 
@@ -300,13 +355,19 @@ def test_the_ollama_back_end_reads_load_state_timings_and_error_texts(monkeypatc
         "prompt_eval_duration": 2,
         "eval_count": 80,
         "eval_duration": 5,
+        "denktext_zeichen": 0,
     }
+    antworten["/api/chat"]["message"]["thinking"] = "Hm, Halle 2"
+    backend.chat({"model": "qwen3:8b", "messages": []})
+    assert backend.last_stats["denktext_zeichen"] == 11
+    assert backend.zeige("qwen3:8b")["details"] == {"quantization_level": "Q4_K_M"}
     assert backend.geladen() == [{"name": "qwen3:8b", "size": 6, "size_vram": 6}]
     assert backend.version() == "1.2.3"
     backend.entlade("qwen3:8b")
     assert gesehen[-1] == ("POST", "/api/generate", {"model": "qwen3:8b", "keep_alive": 0, "stream": False})
     assert gesehen[0][:2] == ("POST", "/api/chat")
     assert gesehen[0][2]["stream"] is False
-    assert gesehen[1] == ("GET", "/api/ps", None)
+    assert gesehen[2] == ("POST", "/api/show", {"model": "qwen3:8b"})
+    assert gesehen[3] == ("GET", "/api/ps", None)
     with pytest.raises(ModellFehler, match="Ollama meldet: model 'fehlt' not found"):
         backend.entlade("fehlt")

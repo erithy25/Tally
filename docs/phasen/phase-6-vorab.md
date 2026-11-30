@@ -67,3 +67,17 @@ ist das schärfere der beiden Kriterien.
 - Die Anweisung ist bei allen Anfragen gleich, Ollama kann ihren Anfang zwischen Anfragen wiederverwenden. Das
   entspricht dem Betrieb am Leitstand, solange sich die Lage der Kisten nicht ändert. Die Zeit nach einer
   Änderung der Lage wird nicht getrennt gemessen.
+
+## Nachtrag vom 2026-11-30, vor der ersten Messung
+
+Zwei weitere Gültigkeitsbedingungen, ergänzt auf Wunsch des Auftraggebers. An H6.1 und H6.2 ändert sich nichts.
+
+- **Nur das lokale Modell.** Das Skript fragt Ollama vor der ersten Anfrage nach dem Modell (`/api/show`) und
+  bricht ab, wenn es ein Cloud-Modell ist (Angabe `remote_host` oder `remote_model`, oder ein Name mit der
+  Endung `cloud`).
+- **Denk-Modus wie in Phase 3.** Phase 3 schaltete das Denken in jeder Anfrage mit `think: false` ab; eine
+  eigene Einstellung am Modell gab es nicht. Geprüft wird das doppelt: (a) Die Anfragen von Durchlauf 1 müssen
+  zeichengleich mit den in Phase 3 gespeicherten Anfragen sein (30 von 30 finden ihren Eintrag in der Kassette;
+  der Schlüssel umfasst `think`, Seed, Optionen, Schema und Anweisung). (b) Ollama darf zu keiner Antwort
+  Denktext liefern (Feld `thinking`). Kommt beim Kaltstart Denktext, bricht das Skript ab; kommt er später, gilt
+  der Lauf als ungültig und entscheidet keine Hypothese.

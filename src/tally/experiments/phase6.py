@@ -6,7 +6,9 @@
 Set-up and criteria: docs/phasen/phase-6-vorab.md. Every question goes to the live model with the settings of
 phase 3 (temperature 0, seed 42); recorded answers answer nothing and are not overwritten. Before the first
 pass the model is unloaded and loaded afresh by one question that is reported as the cold start. The run only
-counts as a measurement on the graphics card if Ollama holds the whole model in video memory.
+counts as a measurement on the graphics card if Ollama holds the whole model in video memory. A model that is
+not computed on this machine (an Ollama cloud model) is refused, and so is a run in which the server returns
+thinking text although every request switches thinking off, as in phase 3.
 
 The result is written as UTF-8 JSON to ``--ausgabe`` (default ``docs/phasen/daten/phase6-gpu-<modell>.json``)
 rather than to standard output, so that redirecting in a Windows shell cannot change the encoding.
@@ -45,6 +47,8 @@ class Server(Backend, Protocol):
 
     def geladen(self) -> list[dict[str, Any]]: ...
 
+    def zeige(self, modell: str) -> dict[str, Any]: ...
+
     def entlade(self, modell: str) -> None: ...
 
 
@@ -82,6 +86,16 @@ def gpu_anteil(geladen: Sequence[dict[str, Any]], modell: str) -> float | None:
         if isinstance(size, int) and size > 0 and isinstance(vram, int):
             return vram / size
     return None
+
+
+def fremde_herkunft(modell: str, auskunft: dict[str, Any]) -> list[str]:
+    """Signs that ``modell`` is not computed on this machine (an Ollama cloud model), empty if there are none."""
+    zeichen = [
+        f"{key}={value}" for key, value in sorted(auskunft.items()) if key.startswith("remote") and value
+    ]
+    if modell.endswith(("-cloud", ":cloud")):
+        zeichen.append(f"Name {modell!r} bezeichnet ein Cloud-Modell")
+    return zeichen
 
 
 def grafikkarte() -> list[str] | None:
@@ -125,6 +139,7 @@ def messe_durchlauf(
         anfragen = uhr.anfragen[erste_anfrage:]
         tokens = sum(int(anfrage.get("eval_count", 0)) for anfrage in anfragen)
         rechenzeit_ns = sum(int(anfrage.get("eval_duration", 0)) for anfrage in anfragen)
+        denktext = sum(int(anfrage.get("denktext_zeichen", 0)) for anfrage in anfragen)
         gespeichert = (
             kassette.get(ergebnis.versuche[0].request) if kassette is not None and ergebnis.versuche else None
         )
@@ -139,6 +154,7 @@ def messe_durchlauf(
                 "versuche": len(ergebnis.versuche),
                 "ausgabe_tokens": tokens,
                 "tokens_pro_s": round(tokens / (rechenzeit_ns / 1e9), 1) if rechenzeit_ns > 0 else None,
+                "denktext_zeichen": denktext,
                 "wie_kassette": None if gespeichert is None else gespeichert == ergebnis.versuche[0].antwort,
                 "antwort": "\n".join(versuch.antwort for versuch in ergebnis.versuche),
             }
@@ -205,6 +221,10 @@ def fasse_zusammen(
         "ziele_mit_immer_gleicher_antwort": sum(1 for zaehler in antworten.values() if len(zaehler) == 1),
         "ziele_mit_abweichender_antwort": sorted(nr for nr, zaehler in antworten.items() if len(zaehler) > 1),
         "wie_kassette_in_durchlauf_1": sum(1 for row in erster if row["wie_kassette"]),
+        "anfragen_wie_phase_3_in_durchlauf_1": sum(1 for row in erster if row["wie_kassette"] is not None),
+        "antworten_mit_denktext": sum(1 for row in rows if row.get("denktext_zeichen", 0) > 0),
+        "ausgabe_tokens_median": statistics.median(int(row["ausgabe_tokens"]) for row in rows),
+        "ausgabe_tokens_max": max(int(row["ausgabe_tokens"]) for row in rows),
         "langsamste_ziele": [
             {"nr": nr, "sekunden_median": round(wert, 3)}
             for nr, wert in sorted(je_ziel.items(), key=lambda item: (-item[1], item[0]))[:5]
@@ -248,6 +268,22 @@ def messe(
     uhr = Stoppuhr(server)
     planer = Planer(uhr, modell)
 
+    auskunft = server.zeige(modell)
+    fremd = fremde_herkunft(modell, auskunft)
+    if fremd:
+        raise ModellFehler(
+            f"{modell} wird nicht auf diesem Rechner gerechnet ({'; '.join(fremd)}). "
+            "Gemessen wird nur ein lokales Modell."
+        )
+    details = auskunft.get("details")
+    umgebung["herkunft"] = {
+        "lokal": True,
+        "details": details if isinstance(details, dict) else None,
+        "faehigkeiten": auskunft.get("capabilities"),
+    }
+    anfrage = planer.request(ziele[0]["text"], welt)
+    umgebung["denkmodus"] = {"think_in_der_anfrage": anfrage.get("think"), "optionen": anfrage.get("options")}
+
     server.entlade(modell)
     started = zeit()
     planer.plane(ziele[0]["text"], welt)
@@ -262,10 +298,18 @@ def messe(
         for eintrag in geladen
     ]
     umgebung["grafikkarte_geladen"] = grafikkarte()
+    denktext_kalt = int(kalt.get("denktext_zeichen", 0))
+    umgebung["denkmodus"]["denktext_im_kaltstart_zeichen"] = denktext_kalt
     melde(
         f"Kaltstart {kaltstart:.1f} s, Anteil im Grafikspeicher: "
-        f"{'unbekannt' if anteil is None else f'{anteil:.0%}'}"
+        f"{'unbekannt' if anteil is None else f'{anteil:.0%}'}, "
+        f"Denktext: {'keiner' if denktext_kalt == 0 else f'{denktext_kalt} Zeichen'}"
     )
+    if denktext_kalt > 0:
+        raise ModellFehler(
+            f"{modell} hat trotz think=false Denktext geliefert ({denktext_kalt} Zeichen). Der Denk-Modus ist "
+            "damit nicht wie in Phase 3 aus; die Messung wäre nicht vergleichbar."
+        )
     if (anteil is None or anteil < 1.0) and not auch_ohne_gpu:
         raise ModellFehler(
             f"{modell} liegt nicht vollständig im Grafikspeicher "
@@ -296,7 +340,14 @@ def messe(
         anteil_danach = gpu_anteil(server.geladen(), modell)
     except ModellFehler as exc:
         abgebrochen = abgebrochen or f"nach dem letzten Durchlauf: {exc}"
-    gueltig = anteil is not None and anteil >= 1.0 and anteil_danach is not None and anteil_danach >= 1.0
+    ohne_denktext = all(int(row["denktext_zeichen"]) == 0 for row in rows)
+    gueltig = (
+        anteil is not None
+        and anteil >= 1.0
+        and anteil_danach is not None
+        and anteil_danach >= 1.0
+        and ohne_denktext
+    )
     umgebung["gpu_anteil_nach_laden"] = anteil
     umgebung["gpu_anteil_am_ende"] = anteil_danach
     umgebung["grafikkarte_am_ende"] = grafikkarte()

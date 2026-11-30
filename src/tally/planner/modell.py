@@ -93,6 +93,9 @@ class OllamaBackend:
     def chat(self, request: Request) -> str:
         reply = self._hole("/api/chat", {**request, "stream": False})
         self.last_stats = {key: reply[key] for key in self._STATS if key in reply}
+        denktext = reply.get("message", {}).get("thinking")
+        # Thinking is switched off in every request; text here means the server thought all the same.
+        self.last_stats["denktext_zeichen"] = len(denktext) if isinstance(denktext, str) else 0
         content = reply.get("message", {}).get("content")
         if not isinstance(content, str):
             raise ModellFehler("Ollama hat keinen Antworttext geliefert")
@@ -105,6 +108,10 @@ class OllamaBackend:
         """The models the server holds in memory right now (``/api/ps``), with ``size`` and ``size_vram``."""
         modelle = self._hole("/api/ps", timeout_s=10.0).get("models")
         return [modell for modell in modelle if isinstance(modell, dict)] if isinstance(modelle, list) else []
+
+    def zeige(self, modell: str) -> dict[str, Any]:
+        """What the server knows about ``modell`` (``/api/show``): details, and where it runs."""
+        return self._hole("/api/show", {"model": modell}, timeout_s=30.0)
 
     def entlade(self, modell: str) -> None:
         """Ask the server to drop ``modell`` from memory, so that the next question loads it afresh."""
