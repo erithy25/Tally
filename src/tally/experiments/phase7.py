@@ -30,9 +30,11 @@ from tally.experiments.phase2b import VARIANTS
 from tally.experiments.phase5 import ABNAHME
 
 LADUNG = "ladung_auf_ausgefallenem_roboter"
+# ``relocation`` is off: carrying crates out of a blocked pick-up bay came with phase 9, and these set-ups
+# keep measuring what the report of phase 7 describes.
 AUFBAUTEN: dict[str, dict[str, Any]] = {
-    "C": {**VARIANTS["C"], "human_tasks": True},
-    "ABNAHME": {**ABNAHME, "human_tasks": True},
+    "C": {**VARIANTS["C"], "human_tasks": True, "relocation": False},
+    "ABNAHME": {**ABNAHME, "human_tasks": True, "relocation": False},
 }
 MVP: dict[str, dict[str, Any]] = {"C": VARIANTS["C"], "ABNAHME": ABNAHME}
 

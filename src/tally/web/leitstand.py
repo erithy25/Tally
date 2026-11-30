@@ -60,6 +60,7 @@ class Leitstand:
         menschen: str = "bildschirm",
         aufgaben_fuer_menschen: bool = True,
         bremse: bool = False,
+        umlagern: bool = True,
     ) -> None:
         """``menschen`` says who answers the tasks given to people: ``"bildschirm"`` (the buttons on the
         screen; only the body is simulated) or ``"selbst"`` (the simulated people answer by themselves).
@@ -78,12 +79,14 @@ class Leitstand:
         self.flotte = flotte
         self.menschen = verhalten.value
         self.aufgaben_fuer_menschen = aufgaben_fuer_menschen
+        self.umlagern = umlagern and aufgaben_fuer_menschen
         self.mission: Mission = build_mission(
             seed,
             with_failure=False,
             goal=None,
             fleet=FLEETS[flotte],
             human_tasks=aufgaben_fuer_menschen,
+            relocation=self.umlagern,
             verhalten=verhalten,
         )
         self.lock = threading.RLock()
@@ -454,6 +457,7 @@ class Leitstand:
                 "flotte": self.flotte,
                 "menschen": self.menschen,
                 "aufgaben_fuer_menschen": self.aufgaben_fuer_menschen,
+                "umlagern": self.umlagern,
                 "ende_t": self.jetzt,
                 "eingaben": [dict(eingabe) for eingabe in self.eingaben],
                 "fingerabdruck": fingerprint(self.mission),
@@ -471,6 +475,8 @@ def spiele_nach(sitzung: dict[str, Any]) -> Leitstand:
         flotte=str(sitzung.get("flotte", "standard")),
         menschen=str(sitzung.get("menschen", "bildschirm")),
         aufgaben_fuer_menschen=version != 1 and bool(sitzung.get("aufgaben_fuer_menschen", True)),
+        # recordings made before phase 9 have no such entry: then crates in a blocked bay were only reported
+        umlagern=bool(sitzung.get("umlagern", False)),
     )
     for eingabe in sitzung["eingaben"]:
         leitstand.vor(float(eingabe["t"]))

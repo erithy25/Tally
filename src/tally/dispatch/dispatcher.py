@@ -18,6 +18,8 @@ All rules are fixed and can be recomputed by hand:
 * **People.** A crate that lies on a broken-down robot is not just reported: the nearest free person gets
   a guided task ("go there, take this, bring it there") and answers with "angenommen", "erledigt" or "geht
   nicht". "Geht nicht" and silence pass the task on to the next free person.
+* **Blocked pick-up bay.** A crate standing in a bay a dead robot lies in is carried by a person into the
+  neighbouring bay; from there a robot takes it as usual.
 * **Escalation.** Whatever cannot be done by a robot or a person any more is reported (``Meldung``).
 
 Every decision goes through the logbook first; orders and instant actions carry the number of the entry
@@ -39,7 +41,7 @@ from tally.bus import MessageBus, Payload
 from tally.dispatch.eingriff import Ursache
 from tally.dispatch.erlaubnis import Freigabe, risiko
 from tally.dispatch.logbook import EntryKind, Logbook, LogEntry
-from tally.dispatch.menschen import Angebot, AufgabeStatus, MenschAufgabe
+from tally.dispatch.menschen import UMLAGERN, Angebot, AufgabeStatus, MenschAufgabe
 from tally.dispatch.tasks import Task, TaskBoard, TaskKind, TaskStatus
 from tally.planner.plan import Schritt, Weltwissen
 from tally.sim.robot import INSPECT, TRANSPORT, RobotSpec
@@ -147,6 +149,7 @@ class Dispatcher:
         handle_failures: bool = True,
         prefer_orphans: bool = True,
         human_tasks: bool = True,
+        relocation: bool = True,
         accept_timeout_s: float = 120.0,
         done_timeout_s: float = 900.0,
     ) -> None:
@@ -168,6 +171,9 @@ class Dispatcher:
         self.handle_failures = handle_failures
         self.prefer_orphans = prefer_orphans
         self.human_tasks = human_tasks  # False: a load on a dead robot is only reported (the MVP's behaviour)
+        # False: a crate in a pick-up bay a dead robot blocks is only reported (the behaviour up to phase 8)
+        self.relocation = relocation and human_tasks
+        self.aufgaben_frueher: list[MenschAufgabe] = []  # finished tasks for people that a later one replaced
         self.accept_timeout_s = accept_timeout_s
         self.done_timeout_s = done_timeout_s
         self.aufgaben: dict[str, MenschAufgabe] = {}  # task id -> the guided task for a person
@@ -903,11 +909,21 @@ class Dispatcher:
         distance, human_id = free[0]
         name = self._human_name(human_id)
         robot = self.robots[aufgabe.roboter].name
-        anleitung = (
-            f"{name}: Geh {self._place_words(aufgabe)}, nimm {aufgabe.kiste} von {robot}, "
-            f"bring sie nach {aufgabe.ziel} ({aufgabe.ziel_zone})."
-        )
-        grund = f"{aufgabe.kiste} auf dem ausgefallenen {robot} liegt, kein Roboter sie ihm abnehmen kann"
+        if aufgabe.art == UMLAGERN:
+            anleitung = (
+                f"{name}: Geh zu {aufgabe.ort}, nimm {aufgabe.kiste} aus dem Stellplatz, "
+                f"bring sie nach {aufgabe.ziel} ({aufgabe.ziel_zone})."
+            )
+            grund = (
+                f"der Abholort {aufgabe.ort} durch den ausgefallenen {robot} gesperrt ist, kein Roboter "
+                f"{aufgabe.kiste} dort holen kann"
+            )
+        else:
+            anleitung = (
+                f"{name}: Geh {self._place_words(aufgabe)}, nimm {aufgabe.kiste} von {robot}, "
+                f"bring sie nach {aufgabe.ziel} ({aufgabe.ziel_zone})."
+            )
+            grund = f"{aufgabe.kiste} auf dem ausgefallenen {robot} liegt, kein Roboter sie ihm abnehmen kann"
         if aufgabe.angebote:
             last = aufgabe.angebote[-1]
             grund += f", {self._human_name(last.mensch)} {_declined_words(last, self.accept_timeout_s)}"
@@ -958,6 +974,8 @@ class Dispatcher:
             {
                 "taskId": task.id,
                 "art": "angebot",
+                # only for relocations: a recovery keeps the message it has had since phase 7
+                **({"aufgabenArt": aufgabe.art} if aufgabe.art == UMLAGERN else {}),
                 "versuch": versuch,
                 "anleitung": anleitung,
                 "kiste": aufgabe.kiste,
@@ -1002,6 +1020,15 @@ class Dispatcher:
         )
         aufgabe.status = AufgabeStatus.AUFGEGEBEN
         aufgabe.mensch = None
+        if aufgabe.art == UMLAGERN:
+            self._block(
+                task,
+                f"der Abholort {aufgabe.ort} durch den ausgefallenen {robot} gesperrt ist und kein Mensch "
+                f"{aufgabe.kiste} umlagert ({answers or 'niemand erreichbar'})",
+                Ursache.ABHOLORT_GESPERRT,
+                wer="Leitstand",
+            )
+            return
         self._block(
             task,
             f"{aufgabe.kiste} weiter auf dem ausgefallenen {robot} bei {aufgabe.ort} liegt und kein Mensch "
@@ -1042,6 +1069,16 @@ class Dispatcher:
                 robot = self.robots[aufgabe.roboter].name
                 aufgabe.status = AufgabeStatus.AUFGEGEBEN
                 aufgabe.mensch = None
+                if aufgabe.art == UMLAGERN:
+                    self._block(
+                        task,
+                        f"der Abholort {aufgabe.ort} durch den ausgefallenen {robot} gesperrt ist und {name} "
+                        f"das Umlagern von {aufgabe.kiste} angenommen, aber nicht abgeschlossen hat; "
+                        f"bitte nachsehen",
+                        Ursache.ABHOLORT_GESPERRT,
+                        wer="Leitstand",
+                    )
+                    continue
                 self._block(
                     task,
                     f"{name} die Bergung von {aufgabe.kiste} (auf {robot} bei {aufgabe.ort}) angenommen, aber "
@@ -1096,6 +1133,10 @@ class Dispatcher:
             where = payload.get("abgestelltIn")
             if not isinstance(where, str) or where not in self.site.nodes:
                 where = aufgabe.ziel
+            if aufgabe.art == UMLAGERN:
+                self._relocated(aufgabe, task, human_id, where)
+                self._request_decide()
+                return
             text = f"{task.id} erledigt: {name} hat {aufgabe.kiste} in {where} abgestellt"
             if where != aufgabe.ziel:
                 text += f" (genannt war {aufgabe.ziel})"
@@ -1112,6 +1153,80 @@ class Dispatcher:
         else:
             return
         self._request_decide()
+
+    def _start_relocation(self, task: Task) -> bool:
+        """The crate of ``task`` stands in a pick-up bay a dead robot blocks: have a person carry it into the
+        nearest usable bay of the same zone, from where a robot can fetch it.
+
+        ``False`` (nothing changed) if no person is known or the zone has no other usable bay; the caller
+        then reports the task as before. The task stays open until a person is asked.
+        """
+        source = task.source
+        if not self.humans or task.item is None or source is None or source not in self.blocked:
+            return False
+        zone = next((name for name, nodes in self.site.zones.items() if source in nodes), None)
+        if zone is None:
+            return False
+        x, y = self.site.position(source)
+        try:
+            zugang = self.site.nearest(x, y, NodeKind.WALK)
+        except MapError:
+            return False
+        targets = [
+            (route.length, bay)
+            for bay in self.site.zone_nodes(zone)
+            if bay != source
+            and bay not in self.blocked
+            and self.site.node(bay).kind is NodeKind.BAY
+            and self._has_exit(bay)
+            and (route := self.site.route(zugang, bay, User.HUMAN)) is not None
+        ]
+        if not targets:
+            return False
+        earlier = self.aufgaben.get(task.id)
+        if earlier is not None:
+            self.aufgaben_frueher.append(earlier)
+        self.aufgaben[task.id] = MenschAufgabe(
+            task=task.id,
+            ursache=Ursache.ABHOLORT_GESPERRT.value,
+            kiste=task.item,
+            roboter=self.blocked[source],
+            ort=source,
+            x=x,
+            y=y,
+            zugang=zugang,
+            ziel=min(targets)[1],
+            ziel_zone=zone,
+            angelegt_t=self._sim.now,
+            art=UMLAGERN,
+        )
+        return True
+
+    def _relocated(self, aufgabe: MenschAufgabe, task: Task, human_id: str, where: str) -> None:
+        """A person has carried the crate out of the blocked bay: the task is open for a robot again."""
+        name = self._human_name(human_id)
+        text = f"{name} hat {aufgabe.kiste} von {aufgabe.ort} nach {where} umgelagert"
+        if where != aufgabe.ziel:
+            text += f" (genannt war {aufgabe.ziel})"
+        entry = self.logbook.add(
+            EntryKind.ANTWORT,
+            f"{text}; {task.id} ist wieder offen für einen Roboter",
+            task=task.id,
+            data={"mensch": human_id, "antwort": "erledigt", "abgestelltIn": where, "von": aufgabe.ort},
+        )
+        self.inventory[aufgabe.kiste] = where
+        task.source = where
+        task.title = f"{aufgabe.kiste} von {where} nach {task.dest_zone}"
+        task.note = f"{name} hat {aufgabe.kiste} von {aufgabe.ort} nach {where} umgelagert"
+        task.drop_node = None
+        aufgabe.status = AufgabeStatus.ERLEDIGT
+        aufgabe.erledigt_t = self._sim.now
+        aufgabe.abgestellt_in = where
+        self.board.change(task, TaskStatus.OFFEN, entry.seq)
+
+    def _waits_for_a_person(self, task: Task) -> bool:
+        aufgabe = self.aufgaben.get(task.id)
+        return aufgabe is not None and aufgabe.offen
 
     # ---------------------------------------------- rerouting
     def _reroute(self) -> None:
@@ -1206,8 +1321,13 @@ class Dispatcher:
                 return
             options: list[tuple[int, float, int, str, Task, RobotView, Plan]] = []
             for position, task in enumerate(ready):
+                if self._waits_for_a_person(task):
+                    continue  # a person is to carry its crate out of a blocked bay first
                 problem = self._permanent_problem(task)
                 if problem is not None:
+                    relocate = problem[0] is Ursache.ABHOLORT_GESPERRT and self.relocation
+                    if relocate and self._start_relocation(task):
+                        continue
                     self._block(task, problem[1], problem[0])
                     continue
                 if task.source is not None and self.claims.get(task.source) is not None:
@@ -1631,7 +1751,7 @@ class Dispatcher:
                     **aufgabe.to_dict(),
                     "menschName": self._human_name(aufgabe.mensch) if aufgabe.mensch else None,
                 }
-                for aufgabe in self.aufgaben.values()
+                for aufgabe in [*self.aufgaben_frueher, *self.aufgaben.values()]
             ],
             "freigaben": [freigabe.to_dict() for freigabe in self.freigaben.values()],
             "rueckfragen": [entry.to_dict() for entry in self.rueckfragen],

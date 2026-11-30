@@ -287,6 +287,27 @@ class World:
         self.trace.record("drop", item=item_id, entity=entity_id, node=entity.node)
         return True
 
+    def take_at(self, item_id: str, node_id: str, entity_id: str, reach_m: float) -> bool:
+        """``entity_id`` takes ``item_id`` that lies at ``node_id``, standing beside the node rather than on
+        it (the node may be occupied, for example by a broken-down robot).
+
+        ``False`` (and nothing changes) unless the item lies there and the taker stands still within
+        ``reach_m`` of the node.
+        """
+        entity = self.entities[entity_id]
+        if self.items.get(item_id) != node_id or entity.motion is not None or entity.free is not None:
+            return False
+        x, y = self.xy(entity_id)
+        nx, ny = self.site.position(node_id)
+        distance = math.hypot(x - nx, y - ny)
+        if distance > reach_m:
+            return False
+        self.items[item_id] = carried_by(entity_id)
+        self.trace.record(
+            "taken", item=item_id, entity=entity_id, node=node_id, x=x, y=y, distance_m=round(distance, 3)
+        )
+        return True
+
     def take_from(self, item_id: str, robot_id: str, entity_id: str, reach_m: float) -> bool:
         """``entity_id`` takes ``item_id`` off the broken-down robot ``robot_id``.
 

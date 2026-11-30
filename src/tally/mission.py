@@ -45,6 +45,7 @@ def build_mission(
     prefer_orphans: bool = True,
     fleet: Sequence[RobotSpec] = DEFAULT_FLEET,
     human_tasks: bool = True,
+    relocation: bool = True,
     verhalten: Verhalten = Verhalten.SELBST,
     people: Sequence[HumanSpec] | None = None,
     accept_timeout_s: float = 120.0,
@@ -57,7 +58,8 @@ def build_mission(
     breakdowns (the baseline for measuring what reassignment is worth). ``second_access=False`` and
     ``prefer_orphans=False`` restore the map and the allocation rule of phase 2 (before/after comparisons).
     ``human_tasks=False`` restores the MVP's behaviour: a load on a dead robot is only reported, no person is
-    given a task. ``verhalten`` says how the simulated people answer tasks (see
+    given a task. ``relocation=False`` restores the behaviour up to phase 8: a crate in a pick-up bay a dead
+    robot blocks is only reported. ``verhalten`` says how the simulated people answer tasks (see
     :class:`~tally.sim.human.Verhalten`).
     """
     if failures is None:
@@ -82,6 +84,7 @@ def build_mission(
         handle_failures=handle_failures,
         prefer_orphans=prefer_orphans,
         human_tasks=human_tasks,
+        relocation=relocation,
         accept_timeout_s=accept_timeout_s,
         done_timeout_s=done_timeout_s,
     )

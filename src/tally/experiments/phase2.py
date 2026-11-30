@@ -97,6 +97,7 @@ def _watch_people(mission: Mission) -> list[dict[str, Any]]:
     checks: list[dict[str, Any]] = []
     scene = mission.scene
     world, site = scene.world, scene.site
+    under_way: dict[str, float] = {}  # person -> when an offer to them was sent (it takes a moment to arrive)
 
     def true_distance(human_id: str, zugang: str, x: float, y: float) -> float | None:
         entity = world.entities[human_id]
@@ -130,7 +131,9 @@ def _watch_people(mission: Mission) -> list[dict[str, Any]]:
             nearest_point = site.nearest(*frozen, NodeKind.WALK)
             logged = {c["mensch"]: c["distanceM"] for c in entry.data["candidates"]}
             for human_id, human in sorted(scene.humans.items()):
-                if human.beschaeftigt or (human_id in asked_before and human_id != chosen):
+                # truly busy: has an offer or a task, or an offer sent this instant has not reached them yet
+                arriving = entry.t - under_way.get(human_id, float("-inf")) <= scene.bus.latency_s
+                if human.beschaeftigt or arriving or (human_id in asked_before and human_id != chosen):
                     continue
                 truth[human_id] = true_distance(human_id, nearest_point, *frozen)
                 told = true_distance(human_id, aufgabe.zugang, *frozen)
@@ -146,6 +149,7 @@ def _watch_people(mission: Mission) -> list[dict[str, Any]]:
                 problems.append(f"{chosen} was not truly free or has no way: {truth}")
             elif others and mine > min(others) + HUMAN_TOLERANCE_M:
                 problems.append(f"{chosen} was not truly the nearest free person: {truth}")
+        under_way[chosen] = entry.t
         checks.append(
             {
                 "seq": entry.seq,
@@ -175,6 +179,7 @@ def measure(
     satz: str | None = None,
     human_tasks: bool = True,
     verhalten: str = "selbst",
+    relocation: bool = True,
 ) -> dict[str, Any]:
     """Run one mission and return everything the criteria need.
 
@@ -192,6 +197,7 @@ def measure(
         fleet=FLEETS[fleet],
         goal=None if satz is not None else STANDARD_GOAL,
         human_tasks=human_tasks,
+        relocation=relocation,
         verhalten=Verhalten(verhalten),
     )
     if satz is not None:
@@ -235,15 +241,18 @@ def measure(
 
     zone_of = {node: zone for zone, nodes in scene.site.zones.items() for node in nodes}
     aufgaben = []
-    for aufgabe in dispatcher.aufgaben.values():
+    alle_aufgaben = [*dispatcher.aufgaben_frueher, *dispatcher.aufgaben.values()]
+    for aufgabe in alle_aufgaben:
         record = aufgabe.to_dict()
         record["zone_truth"] = zone_of.get(scene.world.items[aufgabe.kiste])  # where the crate really is
-        record["final"] = dispatcher.board.get(aufgabe.task).status.value
+        final = dispatcher.board.get(aufgabe.task)
+        record["final"] = final.status.value
+        record["final_t"] = final.history[-1].t  # when the task reached its last state
         record["detected_at_s"] = aufgabe.angelegt_t
         aufgaben.append(record)
     meldung_ursachen = [entry.data.get("ursache") for entry in dispatcher.meldungen]
     # a guided task counts like a report with the cause that triggered it (docs/kennzahl-eingriffe.md)
-    eingriff_ursachen = [*meldung_ursachen, *(aufgabe.ursache for aufgabe in dispatcher.aufgaben.values())]
+    eingriff_ursachen = [*meldung_ursachen, *(aufgabe.ursache for aufgabe in alle_aufgaben)]
 
     return {
         "seed": seed,
