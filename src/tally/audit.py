@@ -111,8 +111,89 @@ def last_message_time(events: Iterable[Event], sender: str) -> float | None:
     return max(times) if times else None
 
 
+_Point = tuple[float, float]
+_Stretch = tuple[float, float, _Point, _Point]  # from time, to time, from point, to point
+
+
+def _along(stretch: _Stretch, t: float) -> _Point:
+    t0, t1, (x0, y0), (x1, y1) = stretch
+    share = 0.0 if t1 <= t0 else min(1.0, max(0.0, (t - t0) / (t1 - t0)))
+    return x0 + (x1 - x0) * share, y0 + (y1 - y0) * share
+
+
+def near_misses(
+    events: Iterable[Event], site: Mapping[str, Any], limit_m: float = 2.0, step_s: float = 0.25
+) -> list[dict[str, Any]]:
+    """Moments at which a *driving* robot was closer than ``limit_m`` to a person off the footpath.
+
+    People leave the footpath to reach a broken-down robot (events ``free_depart``/``free_arrive``); the
+    simulation does not make robots brake for them. This recomputes, from movements alone, how often that
+    would have mattered: one record per person, robot and outing, with the smallest distance seen (sampled
+    every ``step_s`` seconds, positions interpolated along straight moves).
+    """
+    events = list(events)
+    position = {node["id"]: (float(node["x"]), float(node["y"])) for node in site["nodes"]}
+    kinds = {str(event["entity"]): event["entity_kind"] for event in events if event["kind"] == "placed"}
+    drives: dict[str, list[_Stretch]] = {}  # per robot: every move from node to node
+    failed_at: dict[str, float] = {}  # a broken-down robot stops driving for good
+    outings: dict[
+        str, list[list[_Stretch]]
+    ] = {}  # per person: each stretch off the footpath, walks and waits
+    standing: dict[str, tuple[float, _Point]] = {}
+    for event in events:
+        kind = event["kind"]
+        if kind not in ("robot_failed", "depart", "free_depart", "free_arrive"):
+            continue
+        who = str(event["entity"])
+        if kind == "robot_failed":
+            failed_at[who] = event["t"]
+        elif kind == "depart":
+            if kinds.get(who) == "robot":
+                drives.setdefault(who, []).append(
+                    (event["t"], event["t_arrive"], position[event["start"]], position[event["end"]])
+                )
+        elif kind == "free_depart":
+            trips = outings.setdefault(who, [])
+            if who in standing:  # waited at a point since the last walk: same outing
+                since, where = standing.pop(who)
+                trips[-1].append((since, event["t"], where, where))
+            else:
+                trips.append([])
+            trips[-1].append(
+                (event["t"], event["t_arrive"], (event["x0"], event["y0"]), (event["x"], event["y"]))
+            )
+        elif not event["on_path"]:
+            standing[who] = (event["t"], (event["x"], event["y"]))
+
+    found: list[dict[str, Any]] = []
+    for human, trips in sorted(outings.items()):
+        for outing in trips:
+            closest: dict[str, tuple[float, float]] = {}
+            for stretch in outing:
+                steps = max(1, int((stretch[1] - stretch[0]) / step_s))
+                for index in range(steps + 1):
+                    t = stretch[0] + (stretch[1] - stretch[0]) * index / steps
+                    hx, hy = _along(stretch, t)
+                    for robot, moves in drives.items():
+                        if t >= failed_at.get(robot, float("inf")):
+                            continue
+                        move = next((m for m in moves if m[0] <= t <= m[1]), None)
+                        if move is None:
+                            continue  # standing still
+                        rx, ry = _along(move, t)
+                        distance = ((hx - rx) ** 2 + (hy - ry) ** 2) ** 0.5
+                        if distance < limit_m and distance < closest.get(robot, (limit_m, 0.0))[0]:
+                            closest[robot] = (distance, t)
+            for robot, (distance, t) in sorted(closest.items()):
+                found.append(
+                    {"t": round(t, 3), "human": human, "robot": robot, "distance_m": round(distance, 2)}
+                )
+    return found
+
+
 # --------------------------------------------------------------------------------------------- logbook
 _LOG_REFERENCE = "Logbuch #"
+_HUMAN_PREFIX = "tally/v1/human/"
 
 
 def _referenced_entry(text: Any, logbook: Mapping[int, Mapping[str, Any]]) -> Mapping[str, Any] | None:
@@ -164,6 +245,23 @@ def unexplained_messages(
                     f"instant action {action.get('actionType')}",
                     event["t"],
                 )
+        elif event["topic"].startswith(_HUMAN_PREFIX) and topic == "task":
+            # a task for a person (or its withdrawal): must point at a reasoned decision about that person
+            human, t = parts[3], event["t"]
+            what = f"task message ({payload.get('art')}) to {human}"
+            entry = _referenced_entry(payload.get("beschreibung"), entries)
+            if entry is None:
+                problems.append(f"t={t:.3f}s: {what} has no logbook reference")
+            elif entry["art"] != "Entscheidung" or not entry.get("grund"):
+                problems.append(
+                    f"t={t:.3f}s: {what} points at #{entry['seq']}, which is no reasoned decision"
+                )
+            elif entry["data"].get("mensch") != human or entry.get("task") != payload.get("taskId"):
+                problems.append(
+                    f"t={t:.3f}s: {what} points at #{entry['seq']} about someone or something else"
+                )
+            elif entry["t"] > t:
+                problems.append(f"t={t:.3f}s: {what} was sent before its entry #{entry['seq']}")
         else:
             problems.append(f"t={event['t']:.3f}s: dispatcher published on unexpected topic {event['topic']}")
     return problems

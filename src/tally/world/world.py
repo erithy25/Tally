@@ -8,10 +8,15 @@ Rules of the physics:
 * An exclusive node (ring, bay, parking) holds at most one robot or person. Whoever moves claims the target
   node on departure and frees the old node on arrival, so the two are never closer than one node apart.
 * A robot that fails keeps its claims forever: it stays where it is, mid-way if it was driving.
+* A person can leave the footpath and walk in a straight line to a free point (to a broken-down robot, say)
+  and back. Off the path a person holds no node; nothing checks whether a driving robot comes close (real
+  robots brake for people; that is not modelled).
+* An item can be taken from a broken-down robot by someone standing within reach of it.
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -38,6 +43,18 @@ class Motion:
 
 
 @dataclass
+class FreeMove:
+    """A straight walk off the map's edges, from one point to another."""
+
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+    t_depart: float
+    t_arrive: float
+
+
+@dataclass
 class Entity:
     id: str
     kind: EntityKind
@@ -45,6 +62,12 @@ class Entity:
     motion: Motion | None = None
     frozen_at: tuple[float, float] | None = None  # position of a failed robot
     distance_m: float = 0.0
+    free: FreeMove | None = None  # a person walking off the footpath
+    point: tuple[float, float] | None = None  # a person standing off the footpath
+
+    @property
+    def off_path(self) -> bool:
+        return self.free is not None or self.point is not None
 
 
 def carried_by(entity_id: str) -> str:
@@ -110,6 +133,8 @@ class World:
             raise WorldError(f"{entity_id} is already moving")
         if entity.frozen_at is not None:
             raise WorldError(f"{entity_id} has failed and cannot move")
+        if entity.off_path:
+            raise WorldError(f"{entity_id} is off the footpath and must walk back first")
         if duration_s <= 0:
             raise WorldError(f"{entity_id}: a move needs a positive duration, got {duration_s}")
         self._claim(to_node, entity_id)
@@ -133,6 +158,51 @@ class World:
         self._release(motion.start, entity_id)
         return motion.end
 
+    def leave_path(self, entity_id: str, x: float, y: float, duration_s: float) -> None:
+        """A person starts walking in a straight line from where they stand to the point ``(x, y)``.
+
+        Only from the footpath (or from a point reached this way): whoever stands in a bay has to step out
+        first, so the bay's occupancy stays a matter of :meth:`depart` and :meth:`arrive` alone.
+        """
+        entity = self.entities[entity_id]
+        if entity.kind is not EntityKind.HUMAN:
+            raise WorldError(f"{entity_id}: only people walk off the paths")
+        if entity.motion is not None or entity.free is not None:
+            raise WorldError(f"{entity_id} is already moving")
+        if self.site.node(entity.node).exclusive:
+            raise WorldError(f"{entity_id} stands in {entity.node} and must step onto the footpath first")
+        if duration_s <= 0:
+            raise WorldError(f"{entity_id}: a move needs a positive duration, got {duration_s}")
+        x0, y0 = self.xy(entity_id)
+        now = self._sim.now
+        entity.free = FreeMove(x0, y0, x, y, now, now + duration_s)
+        entity.point = None
+        self.trace.record(
+            "free_depart",
+            entity=entity_id,
+            node=entity.node,
+            x0=x0,
+            y0=y0,
+            x=x,
+            y=y,
+            t_arrive=now + duration_s,
+        )
+
+    def reach_point(self, entity_id: str) -> tuple[float, float]:
+        """The person arrives at the point they were walking to; back on the path if it is their node."""
+        entity = self.entities[entity_id]
+        move = entity.free
+        if move is None:
+            raise WorldError(f"{entity_id} is not walking off the path")
+        entity.distance_m += math.hypot(move.x1 - move.x0, move.y1 - move.y0)
+        entity.free = None
+        back = (move.x1, move.y1) == self.site.position(entity.node)
+        entity.point = None if back else (move.x1, move.y1)
+        self.trace.record(
+            "free_arrive", entity=entity_id, node=entity.node, x=move.x1, y=move.y1, on_path=back
+        )
+        return move.x1, move.y1
+
     def freeze(self, entity_id: str) -> None:
         """A robot fails: it stays exactly where it is and keeps blocking its node(s)."""
         entity = self.entities[entity_id]
@@ -155,6 +225,13 @@ class World:
         entity = self.entities[entity_id]
         if entity.frozen_at is not None:
             return entity.frozen_at
+        if entity.free is not None:
+            move = entity.free
+            span = move.t_arrive - move.t_depart
+            share = min(1.0, max(0.0, (self._sim.now - move.t_depart) / span))
+            return move.x0 + (move.x1 - move.x0) * share, move.y0 + (move.y1 - move.y0) * share
+        if entity.point is not None:
+            return entity.point
         if entity.motion is None:
             return self.site.position(entity.node)
         motion = entity.motion
@@ -195,7 +272,7 @@ class World:
     def pick(self, item_id: str, entity_id: str) -> bool:
         """Move ``item_id`` onto ``entity_id`` if it lies at the entity's node; ``False`` if it does not."""
         entity = self.entities[entity_id]
-        if self.items.get(item_id) != entity.node or entity.motion is not None:
+        if self.items.get(item_id) != entity.node or entity.motion is not None or entity.off_path:
             return False
         self.items[item_id] = carried_by(entity_id)
         self.trace.record("pick", item=item_id, entity=entity_id, node=entity.node)
@@ -204,8 +281,36 @@ class World:
     def drop(self, item_id: str, entity_id: str) -> bool:
         """Put ``item_id`` down at the entity's node; ``False`` if the entity does not carry it."""
         entity = self.entities[entity_id]
-        if self.items.get(item_id) != carried_by(entity_id) or entity.motion is not None:
+        if self.items.get(item_id) != carried_by(entity_id) or entity.motion is not None or entity.off_path:
             return False
         self.items[item_id] = entity.node
         self.trace.record("drop", item=item_id, entity=entity_id, node=entity.node)
+        return True
+
+    def take_from(self, item_id: str, robot_id: str, entity_id: str, reach_m: float) -> bool:
+        """``entity_id`` takes ``item_id`` off the broken-down robot ``robot_id``.
+
+        ``False`` (and nothing changes) unless the robot has failed, carries the item, and the taker stands
+        still within ``reach_m`` of where the robot really lies.
+        """
+        entity = self.entities[entity_id]
+        robot = self.entities.get(robot_id)
+        if robot is None or robot.frozen_at is None or self.items.get(item_id) != carried_by(robot_id):
+            return False
+        if entity.motion is not None or entity.free is not None:
+            return False
+        x, y = self.xy(entity_id)
+        distance = math.hypot(x - robot.frozen_at[0], y - robot.frozen_at[1])
+        if distance > reach_m:
+            return False
+        self.items[item_id] = carried_by(entity_id)
+        self.trace.record(
+            "handover",
+            item=item_id,
+            entity=entity_id,
+            source=robot_id,
+            x=x,
+            y=y,
+            distance_m=round(distance, 3),
+        )
         return True

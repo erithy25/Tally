@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from simclock import Simulation
 from tally.bus import MessageBus
 from tally.sim.failures import Failure, schedule_failures
-from tally.sim.human import HumanSpec, SimHuman
+from tally.sim.human import HumanSpec, SimHuman, Verhalten
 from tally.sim.robot import INSPECT, TRANSPORT, RobotSpec, SimRobot
 from tally.trace import Trace
 from tally.world.sitemap import SiteMap
@@ -93,9 +93,11 @@ def build_scenario(
     latency_s: float = 0.02,
     last_will: bool = True,
     start: bool = True,
+    verhalten: Verhalten = Verhalten.SELBST,
 ) -> Scenario:
     """Build the scene. With ``start`` (default) robots and people start at simulation time 0; pass
-    ``start=False`` to subscribe to the bus first and call :meth:`Scenario.start` afterwards."""
+    ``start=False`` to subscribe to the bus first and call :meth:`Scenario.start` afterwards.
+    ``verhalten`` says how the people answer tasks they are offered (by themselves, or on the screen)."""
     sim = Simulation()
     trace = Trace(sim)
     bus = MessageBus(sim, trace, latency_s=latency_s, last_will=last_will)
@@ -105,7 +107,7 @@ def build_scenario(
     for item_id, node_id in sorted(items.items()):
         world.add_item(item_id, node_id)
     robots = {spec.serial_number: SimRobot(sim, world, bus, spec) for spec in fleet}
-    humans = {spec.id: SimHuman(sim, world, bus, spec, seed) for spec in people}
+    humans = {spec.id: SimHuman(sim, world, bus, spec, seed, verhalten=verhalten) for spec in people}
     scenario = Scenario(
         seed,
         sim,

@@ -15,7 +15,10 @@ All rules are fixed and can be recomputed by hand:
   reports a ``FATAL`` error, or when no state arrived for ``state_timeout_s``. Its node (both nodes if it was
   driving) is closed, robots routed across closed nodes are stopped and sent another way, and its task goes
   back to the list unless the load is already on the dead robot.
-* **Escalation.** Whatever cannot be done by a robot any more is reported to a person (``Meldung``).
+* **People.** A crate that lies on a broken-down robot is not just reported: the nearest free person gets
+  a guided task ("go there, take this, bring it there") and answers with "angenommen", "erledigt" or "geht
+  nicht". "Geht nicht" and silence pass the task on to the next free person.
+* **Escalation.** Whatever cannot be done by a robot or a person any more is reported (``Meldung``).
 
 Every decision goes through the logbook first; orders and instant actions carry the number of the entry
 that explains them.
@@ -36,6 +39,7 @@ from tally.bus import MessageBus, Payload
 from tally.dispatch.eingriff import Ursache
 from tally.dispatch.erlaubnis import Freigabe, risiko
 from tally.dispatch.logbook import EntryKind, Logbook, LogEntry
+from tally.dispatch.menschen import Angebot, AufgabeStatus, MenschAufgabe
 from tally.dispatch.tasks import Task, TaskBoard, TaskKind, TaskStatus
 from tally.planner.plan import Schritt, Weltwissen
 from tally.sim.robot import INSPECT, TRANSPORT, RobotSpec
@@ -53,8 +57,16 @@ from tally.vda5050.messages import (
     State,
     Visualization,
 )
-from tally.vda5050.topics import Topic, all_humans, all_robots, parse_robot_topic, robot_topic
-from tally.world.sitemap import NodeKind, Route, SiteMap, User
+from tally.vda5050.topics import (
+    Topic,
+    all_human_responses,
+    all_humans,
+    all_robots,
+    human_task_topic,
+    parse_robot_topic,
+    robot_topic,
+)
+from tally.world.sitemap import MapError, NodeKind, Route, SiteMap, User
 from tally.world.world import carried_by
 
 SENDER = "einsatzleiter"
@@ -134,6 +146,9 @@ class Dispatcher:
         tick_s: float = 1.0,
         handle_failures: bool = True,
         prefer_orphans: bool = True,
+        human_tasks: bool = True,
+        accept_timeout_s: float = 120.0,
+        done_timeout_s: float = 900.0,
     ) -> None:
         self._sim = sim
         self._bus = bus
@@ -152,6 +167,11 @@ class Dispatcher:
         self.state_timeout_s = state_timeout_s
         self.handle_failures = handle_failures
         self.prefer_orphans = prefer_orphans
+        self.human_tasks = human_tasks  # False: a load on a dead robot is only reported (the MVP's behaviour)
+        self.accept_timeout_s = accept_timeout_s
+        self.done_timeout_s = done_timeout_s
+        self.aufgaben: dict[str, MenschAufgabe] = {}  # task id -> the guided task for a person
+        self._human_header_ids: dict[str, int] = {}
         self._tick_s = tick_s
         self._order_counter = 0
         self._decide_pending = False
@@ -162,6 +182,7 @@ class Dispatcher:
         self._bus.subscribe(all_robots(Topic.CONNECTION), self._on_connection)
         self._bus.subscribe(all_robots(Topic.VISUALIZATION), self._on_visualization)
         self._bus.subscribe(all_humans(), self._on_human)
+        self._bus.subscribe(all_human_responses(), self._on_human_response)
         self._sim.at(self._sim.now + self._tick_s, Priority.BRAIN, self._tick)
 
     def _view(self, topic: str) -> RobotView | None:
@@ -184,6 +205,7 @@ class Dispatcher:
                         f"seit {self.state_timeout_s:.0f} s keine Zustandsmeldung von ihm kam",
                         "timeout",
                     )
+        self._check_people_deadlines()
         self._request_decide()
         self._sim.at(self._sim.now + self._tick_s, Priority.BRAIN, self._tick)
 
@@ -560,6 +582,7 @@ class Dispatcher:
         if self.handle_failures:
             self._reroute()
         self._allocate()
+        self._ask_people()
         self._park()
         self._check_goals()
 
@@ -710,6 +733,8 @@ class Dispatcher:
             return
         loaded = task.item is not None and self.inventory.get(task.item) == carried_by(view.serial)
         if loaded:
+            if self.human_tasks and self._start_recovery(task, view, node, entry):
+                return
             self._block(
                 task,
                 f"{task.item} auf dem ausgefallenen {view.name} bei {node} liegt und geborgen werden muss",
@@ -720,11 +745,11 @@ class Dispatcher:
         task.drop_node = None
         self.board.change(task, TaskStatus.OFFEN, entry.seq)
 
-    def _block(self, task: Task, grund: str, ursache: Ursache) -> None:
-        """The task cannot be done by a robot any more: report it to a person."""
+    def _block(self, task: Task, grund: str, ursache: Ursache, *, wer: str = "Mensch") -> None:
+        """The task cannot be done any more by whoever had it: report it (``wer`` is who is asked)."""
         entry = self.logbook.add(
             EntryKind.MELDUNG,
-            f"Mensch gefragt: {task.id} ({task.title}) kann nicht ausgeführt werden",
+            f"{wer} gefragt: {task.id} ({task.title}) kann nicht ausgeführt werden",
             grund=grund,
             task=task.id,
             data={"ursache": ursache.value},
@@ -732,6 +757,353 @@ class Dispatcher:
         task.note = grund
         self.board.change(task, TaskStatus.BLOCKIERT, entry.seq)
         self.meldungen.append(entry)
+
+    # ---------------------------------------------- guided tasks for people
+    def _start_recovery(self, task: Task, view: RobotView, node: str, entry: LogEntry) -> bool:
+        """The crate of ``task`` lies on the dead robot ``view``: turn the task into one for a person.
+
+        ``False`` (nothing changed) if no person is known, the robot's position is unknown, or no bay of
+        the destination zone can be reached on foot; the caller then falls back to a plain report.
+        """
+        if not self.humans or view.x is None or view.y is None:
+            return False
+        if task.item is None or task.dest_zone is None:
+            return False
+        try:
+            zugang = self.site.nearest(view.x, view.y, NodeKind.WALK)
+        except MapError:
+            return False
+        drops = [
+            (route.length, bay)
+            for bay in self.site.zone_nodes(task.dest_zone)
+            if bay not in self.blocked and (route := self.site.route(zugang, bay, User.HUMAN)) is not None
+        ]
+        if not drops:
+            return False
+        ziel = min(drops)[1]
+        self.aufgaben[task.id] = MenschAufgabe(
+            task=task.id,
+            ursache=Ursache.LADUNG_AUF_AUSGEFALLENEM_ROBOTER.value,
+            kiste=task.item,
+            roboter=view.serial,
+            ort=node,
+            x=view.x,
+            y=view.y,
+            zugang=zugang,
+            ziel=ziel,
+            ziel_zone=task.dest_zone,
+            angelegt_t=self._sim.now,
+        )
+        task.earlier_robots.append(view.serial)
+        task.drop_node = ziel
+        task.note = (
+            f"{task.item} liegt auf dem ausgefallenen {view.name} bei {node}; ein Mensch muss sie holen"
+        )
+        self.board.change(task, TaskStatus.MENSCH_GEFRAGT, entry.seq)
+        return True
+
+    def _human_name(self, human_id: str) -> str:
+        name = self.humans.get(human_id, {}).get("name")
+        return name if isinstance(name, str) and name else human_id
+
+    def _walk_distance(self, human_id: str, aufgabe: MenschAufgabe) -> float | None:
+        """Metres on foot from where ``human_id`` was last reported to the robot of ``aufgabe``: the rest
+        of the stretch of footpath the person is on, the footpath to the point nearest the robot, and the
+        last bit across. ``None`` if the position is unknown or there is no footpath.
+
+        A walking person first reaches the next point of their way. Which point that is follows from the
+        reported destination (people take the shortest footpath); without one, from the stretch the
+        reported position lies on.
+        """
+        payload = self.humans.get(human_id, {})
+        node = payload.get("lastNodeId")
+        if not isinstance(node, str) or node not in self.site.nodes:
+            return None
+        start, rest = node, 0.0
+        position = payload.get("position")
+        if payload.get("moving") is True and isinstance(position, dict):
+            try:
+                px, py = float(position["x"]), float(position["y"])
+            except (KeyError, TypeError, ValueError):
+                return None
+            following: str | None = None
+            target = payload.get("targetNodeId")
+            if isinstance(target, str) and target in self.site.nodes:
+                way = self.site.route(node, target, User.HUMAN)
+                if way is not None and len(way.nodes) > 1:
+                    following = way.nodes[1]
+            if following is None:
+                ax, ay = self.site.position(node)
+                ahead = [
+                    (
+                        math.hypot(px - ax, py - ay)
+                        + math.hypot(px - bx, py - by)
+                        - math.hypot(bx - ax, by - ay),
+                        candidate,
+                    )
+                    for candidate in self.site.exits(node, User.HUMAN)
+                    for bx, by in [self.site.position(candidate)]
+                ]
+                following = min(ahead)[1] if ahead else None
+            if following is not None:
+                fx, fy = self.site.position(following)
+                start, rest = following, math.hypot(px - fx, py - fy)
+        route = self.site.route(start, aufgabe.zugang, User.HUMAN)
+        if route is None:
+            return None
+        zx, zy = self.site.position(aufgabe.zugang)
+        return rest + route.length + math.hypot(aufgabe.x - zx, aufgabe.y - zy)
+
+    def _place_words(self, aufgabe: MenschAufgabe) -> str:
+        """Where the robot lies, in words a person on site understands."""
+        if self.site.node(aufgabe.ort).kind in (NodeKind.BAY, NodeKind.PARK):
+            x0, y0 = self.site.position(aufgabe.ort)
+            if math.hypot(aufgabe.x - x0, aufgabe.y - y0) <= ON_NODE_TOLERANCE_M:
+                return f"zu {aufgabe.ort}"
+        return f"zum Fahrweg bei {self.site.nearest(aufgabe.x, aufgabe.y, NodeKind.BAY, NodeKind.PARK)}"
+
+    def _ask_people(self) -> None:
+        """Offer every task that looks for a person to the nearest free one; give up if nobody is left."""
+        for aufgabe in list(self.aufgaben.values()):
+            if aufgabe.status is not AufgabeStatus.SUCHT:
+                continue
+            task = self.board.get(aufgabe.task)
+            asked = {angebot.mensch for angebot in aufgabe.angebote}
+            busy = {
+                other.mensch
+                for other in self.aufgaben.values()
+                if other.mensch is not None
+                and other.status in (AufgabeStatus.GEFRAGT, AufgabeStatus.ARBEITET)
+            }
+            free: list[tuple[float, str]] = []
+            later = False
+            for human_id in sorted(self.humans):
+                if human_id in asked:
+                    continue
+                distance = self._walk_distance(human_id, aufgabe)
+                if distance is None:
+                    continue
+                if human_id in busy:
+                    later = True  # works on another task: will be asked when free
+                else:
+                    free.append((distance, human_id))
+            if free:
+                free.sort()
+                self._offer(aufgabe, task, free)
+            elif not later:
+                self._give_up(aufgabe, task)
+
+    def _offer(self, aufgabe: MenschAufgabe, task: Task, free: list[tuple[float, str]]) -> None:
+        distance, human_id = free[0]
+        name = self._human_name(human_id)
+        robot = self.robots[aufgabe.roboter].name
+        anleitung = (
+            f"{name}: Geh {self._place_words(aufgabe)}, nimm {aufgabe.kiste} von {robot}, "
+            f"bring sie nach {aufgabe.ziel} ({aufgabe.ziel_zone})."
+        )
+        grund = f"{aufgabe.kiste} auf dem ausgefallenen {robot} liegt, kein Roboter sie ihm abnehmen kann"
+        if aufgabe.angebote:
+            last = aufgabe.angebote[-1]
+            grund += f", {self._human_name(last.mensch)} {_declined_words(last, self.accept_timeout_s)}"
+        if len(free) > 1:
+            second_distance, second = free[1]
+            grund += (
+                f" und {name} der nächste freie Mensch ist ({distance:.0f} m Fußweg; "
+                f"{self._human_name(second)} wäre {second_distance:.0f} m entfernt)"
+            )
+        else:
+            grund += f" und {name} der einzige freie Mensch ist ({distance:.0f} m Fußweg)"
+        versuch = len(aufgabe.angebote) + 1
+        entry = self.logbook.add(
+            EntryKind.MENSCH_AUFGABE,
+            f"{task.id} ({task.title}) geht an {name}: „{anleitung}“",
+            grund=grund,
+            task=task.id,
+            data={
+                "mensch": human_id,
+                "anleitung": anleitung,
+                "versuch": versuch,
+                "ursache": aufgabe.ursache,
+                "roboter": aufgabe.roboter,
+                "zugang": aufgabe.zugang,
+                "ziel": aufgabe.ziel,
+                "chosen": human_id,
+                "candidates": [
+                    {
+                        "mensch": candidate,
+                        "node": self.humans[candidate].get("lastNodeId"),
+                        "distanceM": round(candidate_distance, 3),
+                    }
+                    for candidate_distance, candidate in free
+                ],
+            },
+        )
+        aufgabe.status = AufgabeStatus.GEFRAGT
+        aufgabe.mensch = human_id
+        aufgabe.anleitung = anleitung
+        aufgabe.angebote.append(Angebot(human_id, self._sim.now, distance, entry.seq))
+        task.anleitung = anleitung
+        self.board.change(task, TaskStatus.MENSCH_GEFRAGT, entry.seq, mensch=human_id)
+        self._tell_human(
+            human_id,
+            entry,
+            {
+                "taskId": task.id,
+                "art": "angebot",
+                "versuch": versuch,
+                "anleitung": anleitung,
+                "kiste": aufgabe.kiste,
+                "roboter": aufgabe.roboter,
+                "roboterName": robot,
+                "ort": aufgabe.ort,
+                "x": aufgabe.x,
+                "y": aufgabe.y,
+                "ziel": aufgabe.ziel,
+                "zielZone": aufgabe.ziel_zone,
+            },
+        )
+
+    def _tell_human(self, human_id: str, entry: LogEntry, fields: Mapping[str, Any]) -> None:
+        """Send a task message to a person's device; like an order it names the logbook entry behind it."""
+        header_id = self._human_header_ids.get(human_id, 0)
+        self._human_header_ids[human_id] = header_id + 1
+        payload = {
+            "headerId": header_id,
+            "timestamp": timebase.timestamp(self._sim.now),
+            "humanId": human_id,
+            **fields,
+            "beschreibung": entry.reference,
+        }
+        self._bus.publish(human_task_topic(human_id), payload, sender=SENDER)
+
+    def _withdraw(self, aufgabe: MenschAufgabe, task: Task, text: str, grund: str) -> LogEntry:
+        """Take the task back from the person who was asked or is working on it, and tell them."""
+        human_id = aufgabe.mensch
+        assert human_id is not None
+        entry = self.logbook.add(
+            EntryKind.RUECKZUG, text, grund=grund, task=task.id, data={"mensch": human_id}
+        )
+        self._tell_human(human_id, entry, {"taskId": task.id, "art": "zurueckgezogen"})
+        return entry
+
+    def _give_up(self, aufgabe: MenschAufgabe, task: Task) -> None:
+        """Nobody is left to ask: report the task to the control room."""
+        robot = self.robots[aufgabe.roboter].name
+        answers = "; ".join(
+            f"{self._human_name(angebot.mensch)}: {angebot.ergebnis}" for angebot in aufgabe.angebote
+        )
+        aufgabe.status = AufgabeStatus.AUFGEGEBEN
+        aufgabe.mensch = None
+        self._block(
+            task,
+            f"{aufgabe.kiste} weiter auf dem ausgefallenen {robot} bei {aufgabe.ort} liegt und kein Mensch "
+            f"sie holt ({answers or 'niemand erreichbar'})",
+            Ursache.KEIN_MENSCH_UEBERNIMMT,
+            wer="Leitstand",
+        )
+
+    def _check_people_deadlines(self) -> None:
+        now = self._sim.now
+        for aufgabe in list(self.aufgaben.values()):
+            task = self.board.get(aufgabe.task)
+            if aufgabe.status is AufgabeStatus.GEFRAGT:
+                offer = aufgabe.angebote[-1]
+                if now - offer.t <= self.accept_timeout_s:
+                    continue
+                name = self._human_name(offer.mensch)
+                entry = self._withdraw(
+                    aufgabe,
+                    task,
+                    f"Angebot für {task.id} an {name} zurückgezogen",
+                    f"{name} binnen {self.accept_timeout_s:.0f} s nicht geantwortet hat",
+                )
+                offer.ergebnis, offer.ergebnis_t = "nicht reagiert", now
+                self._look_again(aufgabe, task, entry)
+            elif aufgabe.status is AufgabeStatus.ARBEITET:
+                assert aufgabe.angenommen_t is not None
+                assert aufgabe.mensch is not None
+                if now - aufgabe.angenommen_t <= self.done_timeout_s:
+                    continue
+                name = self._human_name(aufgabe.mensch)
+                self._withdraw(
+                    aufgabe,
+                    task,
+                    f"{task.id} wird {name} entzogen",
+                    f"{name} angenommen, aber binnen {self.done_timeout_s:.0f} s nicht „erledigt“ gemeldet hat",
+                )
+                robot = self.robots[aufgabe.roboter].name
+                aufgabe.status = AufgabeStatus.AUFGEGEBEN
+                aufgabe.mensch = None
+                self._block(
+                    task,
+                    f"{name} die Bergung von {aufgabe.kiste} (auf {robot} bei {aufgabe.ort}) angenommen, aber "
+                    f"nicht abgeschlossen hat; bitte nachsehen",
+                    Ursache.BERGUNG_UEBERFAELLIG,
+                    wer="Leitstand",
+                )
+
+    def _look_again(self, aufgabe: MenschAufgabe, task: Task, entry: LogEntry) -> None:
+        """The person asked is out: the task looks for the next one (in the next decision round)."""
+        aufgabe.status = AufgabeStatus.SUCHT
+        aufgabe.mensch = None
+        aufgabe.angenommen_t = None
+        self.board.change(task, TaskStatus.MENSCH_GEFRAGT, entry.seq)
+        self._request_decide()
+
+    def _on_human_response(self, _topic: str, payload: Payload) -> None:
+        human_id, task_id, antwort = payload.get("humanId"), payload.get("taskId"), payload.get("antwort")
+        if not isinstance(human_id, str) or not isinstance(task_id, str):
+            return
+        aufgabe = self.aufgaben.get(task_id)
+        if aufgabe is None or aufgabe.mensch != human_id:
+            return  # an answer to an offer that was withdrawn or never made
+        task = self.board.get(task_id)
+        name = self._human_name(human_id)
+        now = self._sim.now
+        if antwort == "angenommen" and aufgabe.status is AufgabeStatus.GEFRAGT:
+            entry = self.logbook.add(
+                EntryKind.ANTWORT,
+                f"{name} hat {task.id} angenommen",
+                task=task.id,
+                data={"mensch": human_id, "antwort": "angenommen"},
+            )
+            offer = aufgabe.angebote[-1]
+            offer.ergebnis, offer.ergebnis_t = "angenommen", now
+            aufgabe.status = AufgabeStatus.ARBEITET
+            aufgabe.angenommen_t = now
+            self.board.change(task, TaskStatus.MENSCH_ARBEITET, entry.seq, mensch=human_id)
+        elif antwort == "geht_nicht" and aufgabe.status in (AufgabeStatus.GEFRAGT, AufgabeStatus.ARBEITET):
+            grund = payload.get("grund")
+            grund = grund.strip() if isinstance(grund, str) else ""
+            entry = self.logbook.add(
+                EntryKind.ANTWORT,
+                f"{name} meldet zu {task.id}: geht nicht" + (f" ({grund})" if grund else ""),
+                task=task.id,
+                data={"mensch": human_id, "antwort": "geht_nicht", "grund": grund},
+            )
+            offer = aufgabe.angebote[-1]
+            offer.ergebnis, offer.ergebnis_t, offer.grund = "geht nicht", now, grund
+            self._look_again(aufgabe, task, entry)
+        elif antwort == "erledigt" and aufgabe.status is AufgabeStatus.ARBEITET:
+            where = payload.get("abgestelltIn")
+            if not isinstance(where, str) or where not in self.site.nodes:
+                where = aufgabe.ziel
+            text = f"{task.id} erledigt: {name} hat {aufgabe.kiste} in {where} abgestellt"
+            if where != aufgabe.ziel:
+                text += f" (genannt war {aufgabe.ziel})"
+            entry = self.logbook.add(
+                EntryKind.ERLEDIGT, text, task=task.id, data={"mensch": human_id, "abgestelltIn": where}
+            )
+            self.inventory[aufgabe.kiste] = where
+            task.drop_node = where
+            task.note = f"{aufgabe.kiste} liegt in {where}"
+            aufgabe.status = AufgabeStatus.ERLEDIGT
+            aufgabe.erledigt_t = now
+            aufgabe.abgestellt_in = where
+            self.board.change(task, TaskStatus.ERLEDIGT, entry.seq, mensch=human_id)
+        else:
+            return
+        self._request_decide()
 
     # ---------------------------------------------- rerouting
     def _reroute(self) -> None:
@@ -1098,6 +1470,11 @@ class Dispatcher:
             text = f"Ziel {goal.id} abgeschlossen: {done} von {len(tasks)} Aufgaben erledigt"
             if blocked:
                 text += f", {blocked} blockiert und an einen Menschen gemeldet"
+            by_people = sum(
+                1 for task in tasks if task.status is TaskStatus.ERLEDIGT and task.mensch is not None
+            )
+            if by_people:
+                text += f"; {by_people} davon hat ein Mensch zu Ende gebracht"
             if refused:
                 text += f", {refused} nicht erlaubt"
             self.logbook.add(
@@ -1215,6 +1592,8 @@ class Dispatcher:
                 "y": payload.get("position", {}).get("y"),
                 "node": payload.get("lastNodeId"),
                 "activity": payload.get("activity"),
+                "aufgabe": payload.get("task"),
+                "loads": payload.get("loads", []),
             }
             for human_id, payload in sorted(self.humans.items())
         ]
@@ -1231,6 +1610,13 @@ class Dispatcher:
             "blocked": dict(sorted(self.blocked.items())),
             "inventory": dict(sorted(self.inventory.items(), key=lambda pair: _natural_key(pair[0]))),
             "meldungen": [entry.to_dict() for entry in self.meldungen],
+            "menschAufgaben": [
+                {
+                    **aufgabe.to_dict(),
+                    "menschName": self._human_name(aufgabe.mensch) if aufgabe.mensch else None,
+                }
+                for aufgabe in self.aufgaben.values()
+            ],
             "freigaben": [freigabe.to_dict() for freigabe in self.freigaben.values()],
             "rueckfragen": [entry.to_dict() for entry in self.rueckfragen],
             "logbook": self.logbook.to_dicts(),
@@ -1247,3 +1633,10 @@ def _natural_key(text: str) -> tuple[str, int]:
 def _is_follow_up_check(schritt: Schritt, task: Task) -> bool:
     """The check that ends a ``raeumen`` step moves nothing, so it never needs permission itself."""
     return schritt.aktion == "raeumen" and task.kind is TaskKind.INSPECT
+
+
+def _declined_words(angebot: Angebot, accept_timeout_s: float) -> str:
+    """Why the person asked before is out, as a clause for the reason of the next offer."""
+    if angebot.ergebnis == "nicht reagiert":
+        return f"binnen {accept_timeout_s:.0f} s nicht geantwortet hat"
+    return "„geht nicht“ gemeldet hat" + (f" ({angebot.grund})" if angebot.grund else "")

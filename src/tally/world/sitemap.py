@@ -129,6 +129,17 @@ class SiteMap:
         node = self.node(node_id)
         return node.x, node.y
 
+    def nearest(self, x: float, y: float, *kinds: NodeKind) -> str:
+        """The node of one of ``kinds`` that lies closest to the point ``(x, y)`` (ties: smaller id)."""
+        candidates = [
+            (math.hypot(node.x - x, node.y - y), node.id)
+            for node in self.nodes.values()
+            if node.kind in kinds
+        ]
+        if not candidates:
+            raise MapError(f"the map has no node of kind {', '.join(kind.value for kind in kinds)}")
+        return min(candidates)[1]
+
     # ------------------------------------------------------------------ routing
     def route(self, start: str, goal: str, user: User, blocked: Collection[str] = ()) -> Route | None:
         """Shortest path from ``start`` to ``goal`` for ``user`` that avoids ``blocked`` nodes; ``None`` if

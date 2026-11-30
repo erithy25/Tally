@@ -27,6 +27,8 @@ class Ursache(StrEnum):
     KEIN_PARKPLATZ = "kein_parkplatz"
     AKTION_FEHLGESCHLAGEN = "aktion_fehlgeschlagen"
     AUFTRAG_ABGELEHNT = "auftrag_abgelehnt"
+    KEIN_MENSCH_UEBERNIMMT = "kein_mensch_uebernimmt"
+    BERGUNG_UEBERFAELLIG = "bergung_ueberfaellig"
 
 
 class Einstufung(StrEnum):
@@ -75,6 +77,14 @@ REGEL: dict[Ursache, Bewertung] = {
     ),
     Ursache.AUFTRAG_ABGELEHNT: Bewertung(
         Einstufung.VERMEIDBAR, Vermeidbar.EINSATZLEITER, "Roboter haben den Auftrag mehrfach abgelehnt"
+    ),
+    # Since phase 7 (guided tasks for people): the load still lies on the dead robot, so a person is still
+    # needed. Both are "nötig" by the addendum of docs/kennzahl-eingriffe.md.
+    Ursache.KEIN_MENSCH_UEBERNIMMT: Bewertung(
+        Einstufung.NOETIG, None, "Alle Menschen haben die Aufgabe abgelehnt oder nicht reagiert"
+    ),
+    Ursache.BERGUNG_UEBERFAELLIG: Bewertung(
+        Einstufung.NOETIG, None, "Ein Mensch hat angenommen, aber nicht rechtzeitig „erledigt“ gemeldet"
     ),
 }
 

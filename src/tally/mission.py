@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from tally.dispatch.dispatcher import Dispatcher, Goal
 from tally.scenario import DEFAULT_FLEET, Scenario, build_scenario
 from tally.sim.failures import Failure, random_failure
+from tally.sim.human import Verhalten
 from tally.sim.robot import RobotSpec
 from tally.world.sites import basis_alpha
 
@@ -43,6 +44,10 @@ def build_mission(
     second_access: bool = True,
     prefer_orphans: bool = True,
     fleet: Sequence[RobotSpec] = DEFAULT_FLEET,
+    human_tasks: bool = True,
+    verhalten: Verhalten = Verhalten.SELBST,
+    accept_timeout_s: float = 120.0,
+    done_timeout_s: float = 900.0,
 ) -> Mission:
     """Standard scene, dispatcher started, goal "clear Halle 2 into the Lager" submitted at time 0
     (``goal=None``: no goal yet, e.g. because it will be given as a sentence).
@@ -50,6 +55,9 @@ def build_mission(
     ``failures`` overrides the random breakdown; ``handle_failures=False`` gives a dispatcher that ignores
     breakdowns (the baseline for measuring what reassignment is worth). ``second_access=False`` and
     ``prefer_orphans=False`` restore the map and the allocation rule of phase 2 (before/after comparisons).
+    ``human_tasks=False`` restores the MVP's behaviour: a load on a dead robot is only reported, no person is
+    given a task. ``verhalten`` says how the simulated people answer tasks (see
+    :class:`~tally.sim.human.Verhalten`).
     """
     if failures is None:
         serials = [spec.serial_number for spec in fleet]
@@ -61,6 +69,7 @@ def build_mission(
         failures=failures,
         last_will=last_will,
         start=False,
+        verhalten=verhalten,
     )
     dispatcher = Dispatcher(
         scene.sim,
@@ -70,6 +79,9 @@ def build_mission(
         scene.items,
         handle_failures=handle_failures,
         prefer_orphans=prefer_orphans,
+        human_tasks=human_tasks,
+        accept_timeout_s=accept_timeout_s,
+        done_timeout_s=done_timeout_s,
     )
     dispatcher.start()
     scene.start()
