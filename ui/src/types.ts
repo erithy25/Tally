@@ -160,6 +160,8 @@ export interface Zustand {
   menschen: "bildschirm" | "selbst";
   hinweis: string;
   modellLaden: ModellLaden;
+  /** Robots that are not simulated here: they talk over a real MQTT broker (phase 10). */
+  fremde: string[];
 }
 
 /** Loading the language model at start. `anteil` is an estimate from the time passed, not a measurement. */

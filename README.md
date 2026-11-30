@@ -9,7 +9,10 @@ Gedacht für Orte ohne verlässliches Netz: eine Mars-Basis (4 bis 24 Minuten Fu
 auf der Erde Minen, Schiffe, Bohrinseln und große Lager.
 
 **Stand: Die erste Version (MVP) ist fertig und abgenommen. Seit Phase 7 bekommen Menschen geführte Aufgaben
-statt bloßer Meldungen.** Alles ist reine Simulation; es gibt keine Anbindung an echte Roboter.
+statt bloßer Meldungen; seit Phase 10 bekommt ein fremder Roboter über einen echten MQTT-Vermittler eine
+Aufgabe.** Alles ist weiterhin Simulation: Auch der fremde Roboter ist ein simulierter, nur aus fremder Hand.
+Einen echten Roboter hat Tally noch nie geführt. Was Produkt ist und was bis zum ersten zahlenden Kunden fehlt,
+steht im [Abschlussbericht](docs/abschlussbericht.md).
 
 ## Was die erste Version kann
 
@@ -55,8 +58,10 @@ statt bloßer Meldungen.** Alles ist reine Simulation; es gibt keine Anbindung a
 - **Ob ein Fremder den Bildschirm versteht, ist offen.** Phase 8 hat Namen, Legende und Alltagswörter
   gebracht; der Test mit einer Person ohne Vorwissen (2 Minuten, 5 Fragen) steht noch aus.
 - **Angelehnt an VDA 5050 Version 3.0.0, nicht konform oder zertifiziert.** Die Nachrichten bestehen die
-  offiziellen Schemas; ein echter MQTT-Vermittler, die Selbstauskunft der Roboter und die stufenweise
-  Freigabe fehlen.
+  offiziellen Schemas, und seit Phase 10 versteht sie ein fremder Roboter über einen echten MQTT-Vermittler.
+  Beim ersten Versuch lehnte er Tallys Auftrag ab; vier Unverträglichkeiten mussten behoben werden. Es fehlen
+  weiter: ältere Fassungen der Norm (2.0, 2.1), die stufenweise Freigabe von Fahrwegen, die Selbstauskunft
+  der Roboter, Verschlüsselung. Siehe [Phase 10](docs/phasen/phase-10-ergebnis.md).
 - **Drei vorab festgelegte Kriterien sind verfehlt** und bleiben als solche in den Tests stehen: Neuvergabe
   binnen 2 Sekunden (Phase 2), gleiche Modell-Antwort bei Wiederholung (Phase 3) und die Zeit, bis eine
   umgelagerte Kiste im Lager steht (Phase 9: Median 468 s statt höchstens 420 s). Ein weiteres ist wörtlich
@@ -109,6 +114,26 @@ Das Sprachmodell wird sofort beim Start geladen und bleibt geladen; solange zeig
 Ladebalken. Mit `--oeffnen` öffnet sich der Browser von selbst. Für kleine Rechner wie einen Jetson:
 `--modell qwen3:4b`. Die Flotte der Abnahme (zwei Kontroll-Roboter) bekommst du mit `--flotte abnahme`.
 
+### Ein fremder Roboter über MQTT
+
+Braucht [Mosquitto](https://mosquitto.org/download/) und Node (ab Version 22); einmal mit Internet
+`cd gegenstelle && npm ci`. Danach in drei Fenstern:
+
+```bash
+mosquitto -p 1883
+```
+
+```bash
+cd gegenstelle && node fremder-roboter.cjs --knoten P1 --x 10.713 --y 32.572
+```
+
+```bash
+uv run tally fremd --roboter Gegenstelle/agv-1 --name "Fremd 1"
+```
+
+Tally gibt dem fremden Roboter die Aufgabe "K1 ins Lager" und schreibt mit, was geschieht. Mit
+`uv run tally serve --wiedergabe --fremd Gegenstelle/agv-1` sieht man ihn auf dem Bildschirm fahren.
+
 ### Demo im Terminal
 
 ```bash
@@ -147,6 +172,7 @@ Ergebnis dokumentiert, auch wo es negativ war.
 | 7 Aufgaben für Menschen | Geführte Aufgabe statt Meldung, Antworten am Bildschirm | [vorab](docs/phasen/phase-7-vorab.md) | [8 von 8 bestätigt](docs/phasen/phase-7-ergebnis.md) |
 | 8 Bildschirm für Fremde | Namen auf der Karte, Legende, Modell vorladen, Start mit Doppelklick | [vorab](docs/phasen/phase-8-vorab.md) | [7 bestätigt, 1 offen (Test mit einer Person)](docs/phasen/phase-8-ergebnis.md) |
 | 9 Blockierter Abholort | Ein Mensch lagert um, ein Roboter fährt weiter | [vorab](docs/phasen/phase-9-vorab.md) | [6 bestätigt, 1 zum Teil widerlegt](docs/phasen/phase-9-ergebnis.md) |
+| 10 Echte Roboter-Sprache | Echter MQTT-Vermittler, fremder Roboter nach VDA 5050 | [vorab](docs/phasen/phase-10-vorab.md) | [7 von 7 bestätigt](docs/phasen/phase-10-ergebnis.md) |
 
 Die Regel für die Kennzahl "Eingriffe durch Menschen" steht in
 [docs/kennzahl-eingriffe.md](docs/kennzahl-eingriffe.md).
@@ -170,6 +196,8 @@ Mensch ──Satz──▶ Sprachmodell ──Plan──▶ Prüfung ──Schri
   über Nachrichten und kann nicht in die Simulation hineinschauen.
 - Die **Roboter** sprechen ausschließlich Nachrichten nach VDA 5050. Ein echter Roboter könnte ihren Platz
   einnehmen.
+- **Fremde Roboter** hängen an einem echten MQTT-Vermittler. Eine Brücke trägt ihre Nachrichten zum
+  Einsatzleiter und zurück; der merkt keinen Unterschied.
 - **Menschen** kommen in VDA 5050 nicht vor. Sie bekommen Aufgaben und antworten über Tallys eigene Themen
   (`tally/v1/human/<id>/task` und `…/response`). Wer die Aufgabe bekommt, ist eine feste Regel: der nächste
   freie Mensch.
@@ -181,6 +209,9 @@ Mensch ──Satz──▶ Sprachmodell ──Plan──▶ Prüfung ──Schri
 | `src/tally/vda5050/` | Nachrichten nach VDA 5050 3.0.0, mit den offiziellen Schemas |
 | `src/tally/sim/` | Simulierte Roboter und Menschen, Ausfälle |
 | `src/tally/dispatch/` | Der Einsatzleiter: Aufgaben, Zuteilung, Ausfallbehandlung, Aufgaben für Menschen, Erlaubnis, Logbuch |
+| `src/tally/mqtt/` | Eigener kleiner MQTT-Client und die Brücke zu Robotern, die nicht simuliert sind |
+| `src/tally/fremd.py` | Beschreibung eines fremden Roboters und die Probe `tally fremd` |
+| `gegenstelle/` | Ein fremder Roboter zum Ausprobieren: Startprogramm für die offene Bibliothek `vda-5050-lib`. Nicht Teil von Tally |
 | `src/tally/planner/` | Übersetzer für Ziele in normaler Sprache, gespeicherte Modell-Antworten |
 | `src/tally/web/` | Leitstand: lokaler Server und der gebaute Bildschirm |
 | `src/tally/audit.py` | Unabhängiger Prüfer: rechnet aus dem Ereignisprotokoll nach |
@@ -195,8 +226,9 @@ Mensch ──Satz──▶ Sprachmodell ──Plan──▶ Prüfung ──Schri
 uv run pytest
 ```
 
-Die Testsuite braucht rund 10 Minuten, weil die Abnahmetests je Phase 100 Läufe messen. Kein Test öffnet
-eine Netzwerkverbindung; der Browser-Test wird übersprungen, wo kein Browser installiert ist.
+Die Testsuite braucht rund 15 Minuten, weil die Abnahmetests je Phase 100 Läufe messen. Der
+Testprozess selbst öffnet keine Netzwerkverbindung. Der Browser-Test und der Test mit dem fremden Roboter
+starten dafür eigene Prozesse; sie werden übersprungen, wo Browser, Mosquitto oder Node fehlen.
 
 ```bash
 uv run ruff check . && uv run ruff format --check . && uv run mypy
@@ -219,6 +251,7 @@ cd ui && pnpm install && pnpm build
 | Ereignisprotokoll | Vollständige Liste von allem, was in einem Lauf passiert ist. Grundlage aller Prüfungen. |
 | Fingerabdruck | Prüfsumme (SHA-256) über Logbuch und Ereignisprotokoll. Gleich heißt: bitgleich derselbe Lauf. |
 | Gespeicherte Antwort (Kassette) | Aufgezeichnete Antwort des Sprachmodells auf genau eine Anfrage. |
+| MQTT | Der Postbote: Programme geben Nachrichten unter einem Betreff ab, andere bekommen sie zugestellt. Die Poststelle heißt Vermittler (Broker). |
 | Meldung | Der Einsatzleiter bittet einen Menschen einzugreifen, weil Roboter allein nicht weiterkommen. |
 | Aufgabe für einen Menschen | Ein bestimmter Mensch bekommt einen Satz, der sagt, wohin er gehen, was er nehmen und wohin er es bringen soll. Er antwortet mit "angenommen", "erledigt" oder "geht nicht". |
 | Erlaubnis | Vor riskanten Schritten fragt der Einsatzleiter; bis zum Ja fährt dafür nichts. |
@@ -230,7 +263,9 @@ cd ui && pnpm install && pnpm build
    2-Minuten-Test mit einer Person ohne Vorwissen, der Start unter Windows und das Vorladen auf der RTX 3060 Ti.
 3. ~~Blockierter Abholort~~: geführt und gelöst in [Phase 9](docs/phasen/phase-9-ergebnis.md). Wer die
    vermeidbaren Eingriffe ganz loswerden will, braucht eine zweite Andock-Stelle je Stellplatz (nicht gebaut).
-4. Echter MQTT-Vermittler und ein fremder VDA-5050-Simulator als Gegenstelle (Phase 10).
+4. ~~Echter MQTT-Vermittler und ein fremder VDA-5050-Simulator~~: gezeigt in
+   [Phase 10](docs/phasen/phase-10-ergebnis.md). Der nächste Schritt ist ein echter Roboter; was dafür fehlt,
+   steht dort und im [Abschlussbericht](docs/abschlussbericht.md).
 5. Schutz für Menschen auf der Fahrspur: Roboter müssen bremsen oder die Stelle muss gesperrt werden, bevor
    ein Mensch dorthin geschickt wird (offen seit Phase 7).
 6. Funkstörungen zwischen Leitstand und Robotern (das Störmodell liegt in Kortyn bereit).

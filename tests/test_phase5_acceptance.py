@@ -199,16 +199,19 @@ def test_h5_5_the_package_needs_only_pydantic_and_its_own_clock_at_run_time():
 
 
 def test_h5_5_the_only_address_the_program_itself_ever_calls_is_the_local_language_model():
-    """The single place that opens a connection is the Ollama back end, and it defaults to this machine."""
+    """The places that open a connection are the Ollama back end and, since phase 10, the MQTT client for
+    foreign robots. Both default to this machine; the acceptance runs use neither."""
     callers = []
     for path in (ROOT / "src" / "tally").rglob("*.py"):
         text = path.read_text(encoding="utf-8")
         if "urlopen(" in text or "socket.socket(" in text or "create_connection(" in text:
             callers.append(path.relative_to(ROOT / "src").as_posix())
-    assert callers == ["tally/planner/modell.py"]
+    assert sorted(callers) == ["tally/mqtt/client.py", "tally/planner/modell.py"]
+    from tally.mqtt.client import MqttClient
     from tally.planner.modell import OllamaBackend
 
     assert OllamaBackend().host == "http://127.0.0.1:11434"
+    assert (MqttClient().host, MqttClient().port) == ("127.0.0.1", 1883)
 
 
 @pytest.mark.timeout(300)

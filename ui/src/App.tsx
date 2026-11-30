@@ -109,7 +109,10 @@ function Kopf({ zustand, onChange }: { zustand: Zustand; onChange: () => void })
   return (
     <header className="kopf">
       <h1>Tally</h1>
-      <span className="untertitel">Übersicht für Roboter und Menschen · Simulation</span>
+      <span className="untertitel">
+        Übersicht für Roboter und Menschen ·{" "}
+        {zustand.fremde.length > 0 ? "fremder Roboter über MQTT, echte Zeit" : "Simulation"}
+      </span>
       <span className="uhr" data-testid="uhr">
         {zustand.zeit} Uhr
       </span>
@@ -521,7 +524,7 @@ function Flotte({ zustand, onChange }: { zustand: Zustand; onChange: () => void 
               {robot.activity}
               {robot.loads.length > 0 && <span className="traegt"> · trägt {robot.loads.join(", ")}</span>}
             </span>
-            {robot.status !== "ausgefallen" && (
+            {robot.status !== "ausgefallen" && !zustand.fremde.includes(robot.id) && (
               <span className="ausfall">
                 <button
                   type="button"

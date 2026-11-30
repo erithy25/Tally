@@ -1724,8 +1724,9 @@ class Dispatcher:
 
     def _loads(self, view: RobotView) -> Sequence[str | None]:
         """What ``view`` carries. A broken-down robot no longer reports, so for it the dispatcher's own
-        books count (a person may have taken the crate off it since)."""
-        if view.failed:
+        books count (a person may have taken the crate off it since). The same goes for a foreign robot:
+        it reports its load under a name of its own making, which says nothing to people here."""
+        if view.failed or view.spec.positions_in_orders:
             on_board = carried_by(view.serial)
             return sorted(item for item, location in self.inventory.items() if location == on_board)
         return [load.load_id for load in view.state.loads] if view.state else []

@@ -166,9 +166,12 @@ def serve_command(args: argparse.Namespace) -> int:
         )
     adresse = f"http://{args.host}:{args.port}"
     print(f"Tally Leitstand: {adresse}  (Sprachmodell: {quelle})")
-    print(
-        "Beenden mit Strg+C. Die Sitzung lässt sich unter /api/sitzung abrufen und mit 'tally replay' nachspielen."
-    )
+    if fremde:
+        print("Beenden mit Strg+C. Eine Sitzung mit einem fremden Roboter lässt sich nicht nachspielen.")
+    else:
+        print(
+            "Beenden mit Strg+C. Die Sitzung lässt sich unter /api/sitzung abrufen und mit 'tally replay' nachspielen."
+        )
     if ollama is not None:
         # Load the model now, so the first goal does not wait for it (cold start on the RTX 3060 Ti: 87 s).
         loader = ollama
