@@ -55,9 +55,19 @@ class OllamaBackend:
         "eval_duration",
     )
 
-    def __init__(self, host: str = "http://127.0.0.1:11434", timeout_s: float = 600.0) -> None:
+    def __init__(
+        self,
+        host: str = "http://127.0.0.1:11434",
+        timeout_s: float = 600.0,
+        *,
+        keep_alive: int | str | None = None,
+    ) -> None:
+        """``keep_alive`` tells the server how long to keep the model in memory after each call (Ollama:
+        seconds or a duration such as ``"10m"``; a negative number means for good). It is added when a
+        request is sent and is not part of the request itself, so recorded answers keep their keys."""
         self.host = host.rstrip("/")
         self.timeout_s = timeout_s
+        self.keep_alive = keep_alive
         self.last_stats: dict[str, Any] = {}
 
     def _hole(
@@ -91,7 +101,10 @@ class OllamaBackend:
         return reply
 
     def chat(self, request: Request) -> str:
-        reply = self._hole("/api/chat", {**request, "stream": False})
+        body = {**request, "stream": False}
+        if self.keep_alive is not None:
+            body["keep_alive"] = self.keep_alive
+        reply = self._hole("/api/chat", body)
         self.last_stats = {key: reply[key] for key in self._STATS if key in reply}
         denktext = reply.get("message", {}).get("thinking")
         # Thinking is switched off in every request; text here means the server thought all the same.
@@ -112,6 +125,14 @@ class OllamaBackend:
     def zeige(self, modell: str) -> dict[str, Any]:
         """What the server knows about ``modell`` (``/api/show``): details, and where it runs."""
         return self._hole("/api/show", {"model": modell}, timeout_s=30.0)
+
+    def lade(self, modell: str) -> dict[str, Any]:
+        """Ask the server to load ``modell`` into memory now, without asking it anything (Ollama: a
+        ``/api/generate`` call without a prompt). Returns when the model is loaded."""
+        body: dict[str, Any] = {"model": modell, "stream": False}
+        if self.keep_alive is not None:
+            body["keep_alive"] = self.keep_alive
+        return self._hole("/api/generate", body)
 
     def entlade(self, modell: str) -> None:
         """Ask the server to drop ``modell`` from memory, so that the next question loads it afresh."""

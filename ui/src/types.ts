@@ -159,4 +159,14 @@ export interface Zustand {
   /** Who answers the tasks for people: the buttons on this screen, or the simulated people themselves. */
   menschen: "bildschirm" | "selbst";
   hinweis: string;
+  modellLaden: ModellLaden;
+}
+
+/** Loading the language model at start. `anteil` is an estimate from the time passed, not a measurement. */
+export interface ModellLaden {
+  status: "bereit" | "laedt" | "fehler";
+  meldung: string;
+  seit_s: number;
+  erwartet_s: number;
+  anteil: number;
 }

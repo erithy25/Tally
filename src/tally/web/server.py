@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
+from collections.abc import Callable
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
@@ -152,10 +153,19 @@ def make_server(leitstand: Leitstand, port: int = 8765, host: str = "127.0.0.1")
     return ThreadingHTTPServer((host, port), Handler)
 
 
-def serve(leitstand: Leitstand, port: int = 8765, host: str = "127.0.0.1") -> None:
-    """Run until interrupted. Binds to this machine only unless ``host`` says otherwise."""
+def serve(
+    leitstand: Leitstand,
+    port: int = 8765,
+    host: str = "127.0.0.1",
+    *,
+    on_ready: Callable[[], object] | None = None,
+) -> None:
+    """Run until interrupted. Binds to this machine only unless ``host`` says otherwise. ``on_ready`` is
+    called once the server accepts connections (used to open the browser)."""
     server = make_server(leitstand, port, host)
     leitstand.starte()
+    if on_ready is not None:
+        on_ready()  # the socket is bound and listening; requests queue until serve_forever runs
     try:
         server.serve_forever()
     except KeyboardInterrupt:

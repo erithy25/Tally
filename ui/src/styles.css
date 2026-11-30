@@ -156,6 +156,7 @@ main {
 .karte {
   width: 100%;
   height: auto;
+  max-height: 50vh;
   display: block;
 }
 
@@ -165,8 +166,8 @@ main {
 }
 
 .edge-human {
-  stroke: #e9e2f0;
-  stroke-width: 0.14;
+  stroke: #d3c3e3;
+  stroke-width: 0.16;
   stroke-dasharray: 0.5 0.7;
 }
 
@@ -278,10 +279,182 @@ main {
   stroke-width: 0.25;
 }
 
+/* ---- names on the map and the box that appears on hover ---- */
+.karte-rahmen {
+  position: relative;
+}
+
+/* a larger invisible area around a robot or person, so the mouse finds it easily */
+.robot circle.griff,
+.human circle.griff {
+  fill: transparent;
+  stroke: none;
+}
+
+.human-name {
+  font-size: 2.1px;
+  font-weight: 600;
+  fill: var(--human);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 0.6px;
+  stroke-linejoin: round;
+}
+
+.karten-tipp {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 1.1rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  max-width: 22rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 6px;
+  background: var(--text);
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1.3;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 5;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+}
+
+.karten-tipp.unten {
+  transform: translate(-50%, 1.1rem);
+}
+
+/* ---- legend ---- */
 .legende {
+  font-size: 1.1rem;
+}
+
+.legende ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem 1rem;
+}
+
+.legende li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.legende p {
   margin: 0.5rem 0 0;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 1.1rem;
+}
+
+.zeichen {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.zeichen-arbeitet circle {
+  fill: var(--ok);
+}
+
+.zeichen-wartet circle {
+  fill: var(--warn);
+}
+
+.zeichen-frei circle {
+  fill: var(--idle);
+}
+
+.zeichen-parkt circle {
+  fill: var(--park);
+}
+
+.zeichen-ausgefallen circle {
+  fill: var(--bad);
+}
+
+.zeichen .kreuz {
+  stroke: #fff;
+  stroke-width: 0.6;
+  stroke-linecap: round;
+}
+
+.zeichen-mensch path {
+  fill: var(--human);
+}
+
+.zeichen-kiste rect {
+  fill: #f2c94c;
+  stroke: #7a5b00;
+  stroke-width: 0.3;
+}
+
+.zeichen-gesperrt path {
+  stroke: var(--bad);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+
+.zeichen-stellplatz rect,
+.zeichen-parkplatz rect {
+  fill: #eef2f7;
+  stroke: #9aa4b1;
+  stroke-width: 0.3;
+}
+
+.zeichen-parkplatz rect {
+  fill: #f7f7f7;
+  stroke-dasharray: 0.9 0.6;
+}
+
+.zeichen-fahrweg path {
+  stroke: #9aa4b1;
+  stroke-width: 0.7;
+}
+
+.zeichen-fussweg path {
+  stroke: #b79bd0;
+  stroke-width: 0.6;
+  stroke-dasharray: 0.9 0.8;
+}
+
+/* ---- short introduction ---- */
+.einfuehrung {
+  border-color: var(--accent);
+  background: #f3f7fd;
+  font-size: 1.05rem;
+}
+
+.einfuehrung ol {
+  margin: 0 0 0.6rem;
+  padding-left: 1.3rem;
+}
+
+.einfuehrung li + li {
+  margin-top: 0.2rem;
+}
+
+/* ---- loading the language model ---- */
+.modell-laden p {
+  margin: 0.5rem 0 0.3rem;
+}
+
+.balken {
+  height: 0.7rem;
+  border-radius: 999px;
+  background: #e3e7ec;
+  overflow: hidden;
+}
+
+.balken span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 500ms linear;
 }
 
 .punkt {
@@ -540,7 +713,7 @@ main {
 
 .eintrag {
   display: grid;
-  grid-template-columns: 4.6em 7.2em 1fr;
+  grid-template-columns: 4.6em 9.5em 1fr;
   gap: 0.5rem;
   padding: 0.3rem 0;
   border-top: 1px solid #eef0f3;
@@ -578,4 +751,21 @@ main {
 .art-Zuteilung,
 .art-Ziel {
   color: var(--accent);
+}
+
+.art-Aufgabe-an-Mensch,
+.art-Antwort,
+.art-Rückzug {
+  color: var(--human);
+}
+
+.logbuch .filter button {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.9rem;
+}
+
+.logbuch .filter button.aktiv {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
 }
