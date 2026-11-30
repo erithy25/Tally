@@ -54,6 +54,7 @@ ignore = ["ANN401", "RUF001", "RUF002", "RUF003"]
 # German sentence templates for the logbook and the terminal: wrapping them hurts readability.
 "src/tally/dispatch/dispatcher.py" = ["E501"]
 "src/tally/cli.py" = ["E501"]
+"src/tally/fremd.py" = ["E501"]
 "src/tally/experiments/*" = ["E501"]
 "src/tally/planner/*" = ["E501"]
 

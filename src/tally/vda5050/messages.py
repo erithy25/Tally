@@ -110,6 +110,10 @@ class OrderEdge(WireModel):
     sequence_id: int = Field(ge=0)
     released: bool = True
     length: float | None = None
+    # Not part of VDA 5050 3.0.0 any more (they were mandatory up to 2.1). Some robots still ask for them;
+    # the schema of 3.0.0 allows additional fields. Tally sends them only where a robot's profile says so.
+    start_node_id: str | None = None
+    end_node_id: str | None = None
     actions: list[Action] = Field(default_factory=list)
 
 

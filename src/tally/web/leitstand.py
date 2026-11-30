@@ -13,8 +13,8 @@ from __future__ import annotations
 
 import threading
 import time
-from collections.abc import Callable
-from typing import Any
+from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING, Any
 
 from tally.dispatch.dispatcher import PlanKonflikt
 from tally.dispatch.logbook import EntryKind, LogEntry
@@ -25,7 +25,15 @@ from tally.planner.plan import Weltwissen
 from tally.planner.planer import Planer, PlanErgebnis
 from tally.scenario import FLEETS
 from tally.sim.human import Antwort, MenschFehler, Verhalten
-from tally.sim.robot import FailureKind
+from tally.sim.robot import FailureKind, RobotSpec
+
+if TYPE_CHECKING:
+    from tally.mqtt.bruecke import Bruecke
+    from tally.mqtt.client import MqttClient
+
+# A foreign robot must report its state at least every 30 s (VDA 5050). Tally's own robots do so every 5 s,
+# and the dispatcher treats 12 s of silence as a breakdown; for foreign robots that would be a false alarm.
+FREMD_STATE_TIMEOUT_S = 45.0
 
 LOGBUCH_LIMIT = 200
 # 1: the MVP (a load on a dead robot was only reported). 2: since phase 7, with guided tasks for people and
@@ -61,11 +69,16 @@ class Leitstand:
         aufgaben_fuer_menschen: bool = True,
         bremse: bool = False,
         umlagern: bool = True,
+        fremde: Sequence[RobotSpec] = (),
     ) -> None:
         """``menschen`` says who answers the tasks given to people: ``"bildschirm"`` (the buttons on the
         screen; only the body is simulated) or ``"selbst"`` (the simulated people answer by themselves).
         With ``bremse`` a session running faster than real time falls back to real time whenever a task is
-        offered to a person who answers on the screen."""
+        offered to a person who answers on the screen.
+
+        ``fremde`` switches to leading robots that are not simulated here (phase 10): they talk over a real
+        MQTT broker (call :meth:`verbinde`). There are then no simulated robots and no people, and time
+        runs at real speed only."""
         if flotte not in FLEETS:
             raise EingabeFehler(f"unbekannte Flotte {flotte!r}; bekannt: {', '.join(sorted(FLEETS))}")
         try:
@@ -78,13 +91,20 @@ class Leitstand:
         self.planer = planer
         self.flotte = flotte
         self.menschen = verhalten.value
+        self.fremde = tuple(fremde)
+        self.bruecke: Bruecke | None = None
+        if self.fremde:  # no simulated robots, no people: nobody here could see a foreign robot coming
+            aufgaben_fuer_menschen = False
         self.aufgaben_fuer_menschen = aufgaben_fuer_menschen
         self.umlagern = umlagern and aufgaben_fuer_menschen
         self.mission: Mission = build_mission(
             seed,
             with_failure=False,
             goal=None,
-            fleet=FLEETS[flotte],
+            fleet=() if self.fremde else FLEETS[flotte],
+            fremde=self.fremde,
+            people=() if self.fremde else None,
+            state_timeout_s=FREMD_STATE_TIMEOUT_S if self.fremde else 12.0,
             human_tasks=aufgaben_fuer_menschen,
             relocation=self.umlagern,
             verhalten=verhalten,
@@ -162,7 +182,21 @@ class Leitstand:
         for thread in self._planer_threads:
             thread.join(timeout=5.0)
 
+    def verbinde(self, client: MqttClient) -> Bruecke:
+        """Couple the foreign robots of this session to a (connected) MQTT client."""
+        from tally.mqtt.bruecke import Bruecke
+
+        if not self.fremde:
+            raise EingabeFehler("Diese Sitzung führt keine fremden Roboter.")
+        self.bruecke = Bruecke(self.mission.scene.bus, client, self.fremde, self.lock)
+        self.bruecke.start()  # takes the lock itself where it needs it
+        return self.bruecke
+
     def setze_tempo(self, faktor: float | None = None, pausiert: bool | None = None) -> None:
+        if self.fremde and ((faktor is not None and faktor != 1.0) or pausiert):
+            raise EingabeFehler(
+                "Mit einem fremden Roboter läuft Tally nur in echter Zeit (Tempo 1, ohne Pause)."
+            )
         with self.lock:
             if faktor is not None:
                 if not 0.1 <= faktor <= 100.0:
@@ -439,6 +473,7 @@ class Leitstand:
             snapshot["menschen"] = self.menschen
             snapshot["hinweis"] = self.hinweis
             snapshot["modellLaden"] = self.modell_laden()
+            snapshot["fremde"] = [spec.serial_number for spec in self.fremde]
             return snapshot
 
     def karte(self) -> dict[str, Any]:
@@ -458,6 +493,7 @@ class Leitstand:
                 "menschen": self.menschen,
                 "aufgaben_fuer_menschen": self.aufgaben_fuer_menschen,
                 "umlagern": self.umlagern,
+                "fremde": [spec.serial_number for spec in self.fremde],
                 "ende_t": self.jetzt,
                 "eingaben": [dict(eingabe) for eingabe in self.eingaben],
                 "fingerabdruck": fingerprint(self.mission),
@@ -470,6 +506,10 @@ def spiele_nach(sitzung: dict[str, Any]) -> Leitstand:
     version = sitzung.get("version")
     if version not in (1, SITZUNG_VERSION):
         raise EingabeFehler(f"unbekannte Sitzungs-Version {version!r}")
+    if sitzung.get("fremde"):
+        raise EingabeFehler(
+            "Eine Sitzung mit einem fremden Roboter lief in echter Zeit und lässt sich nicht nachspielen."
+        )
     leitstand = Leitstand(
         int(sitzung["seed"]),
         flotte=str(sitzung.get("flotte", "standard")),

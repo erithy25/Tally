@@ -53,6 +53,7 @@ from tally.vda5050.messages import (
     Connection,
     ConnectionState,
     InstantActions,
+    NodePosition,
     Order,
     OrderEdge,
     OrderNode,
@@ -1519,10 +1520,13 @@ class Dispatcher:
         nodes = (*to_source.nodes, *to_drop.nodes[1:])
         edges = (*to_source.edges, *to_drop.edges)
         suffix = self._order_counter + 1
-        parameters = [ActionParameter(key="loadId", value=task.item)]
         actions: dict[int, list[Action]] = {
             len(nodes) - 1: [
-                Action(action_type="drop", action_id=f"{task.id}-drop-{suffix}", action_parameters=parameters)
+                Action(
+                    action_type="drop",
+                    action_id=f"{task.id}-drop-{suffix}",
+                    action_parameters=self._load_parameters(view, "drop", task.item),
+                )
             ]
         }
         claims = {drop: len(nodes) - 1}
@@ -1531,11 +1535,24 @@ class Dispatcher:
         else:
             pick_index = len(to_source.nodes) - 1
             actions[pick_index] = [
-                Action(action_type="pick", action_id=f"{task.id}-pick-{suffix}", action_parameters=parameters)
+                Action(
+                    action_type="pick",
+                    action_id=f"{task.id}-pick-{suffix}",
+                    action_parameters=self._load_parameters(view, "pick", task.item),
+                )
             ]
             claims[task.source] = pick_index
             first_stop, distance = task.source, to_source.length
         return Plan(nodes, edges, actions, claims, first_stop, distance, distance / view.spec.speed_mps, drop)
+
+    @staticmethod
+    def _load_parameters(view: RobotView, action_type: str, item: str) -> list[ActionParameter]:
+        """Parameters of a "pick" or "drop": the load, plus whatever this robot's maker asks for."""
+        extra = view.spec.action_parameters.get(action_type, {})
+        return [
+            ActionParameter(key="loadId", value=item),
+            *(ActionParameter(key=key, value=value) for key, value in extra.items()),
+        ]
 
     # ---------------------------------------------- parking
     def _park(self) -> None:
@@ -1632,11 +1649,21 @@ class Dispatcher:
             order_update_id=0,
             order_description=f"{entry.reference}: {label}",
             nodes=[
-                OrderNode(node_id=node_id, sequence_id=2 * index, actions=plan.actions.get(index, []))
+                OrderNode(
+                    node_id=node_id,
+                    sequence_id=2 * index,
+                    actions=plan.actions.get(index, []),
+                    node_position=self._node_position(node_id) if view.spec.positions_in_orders else None,
+                )
                 for index, node_id in enumerate(plan.nodes)
             ],
             edges=[
-                OrderEdge(edge_id=edge_id, sequence_id=2 * index + 1)
+                OrderEdge(
+                    edge_id=edge_id,
+                    sequence_id=2 * index + 1,
+                    start_node_id=plan.nodes[index] if view.spec.edge_endpoints else None,
+                    end_node_id=plan.nodes[index + 1] if view.spec.edge_endpoints else None,
+                )
                 for index, edge_id in enumerate(plan.edges)
             ],
         )
@@ -1659,6 +1686,11 @@ class Dispatcher:
         self._bus.publish(
             robot_topic(view.spec.manufacturer, view.serial, Topic.ORDER), order.to_wire(), sender=SENDER
         )
+
+    def _node_position(self, node_id: str) -> NodePosition:
+        """Where a node lies, for robots that do not carry Tally's map."""
+        x, y = self.site.position(node_id)
+        return NodePosition(x=x, y=y, map_id=self.site.map_id)
 
     # ------------------------------------------------------------------ views for people
     def idle(self) -> bool:
@@ -1692,8 +1724,9 @@ class Dispatcher:
 
     def _loads(self, view: RobotView) -> Sequence[str | None]:
         """What ``view`` carries. A broken-down robot no longer reports, so for it the dispatcher's own
-        books count (a person may have taken the crate off it since)."""
-        if view.failed:
+        books count (a person may have taken the crate off it since). The same goes for a foreign robot:
+        it reports its load under a name of its own making, which says nothing to people here."""
+        if view.failed or view.spec.positions_in_orders:
             on_board = carried_by(view.serial)
             return sorted(item for item, location in self.inventory.items() if location == on_board)
         return [load.load_id for load in view.state.loads] if view.state else []

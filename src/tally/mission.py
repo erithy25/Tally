@@ -46,6 +46,8 @@ def build_mission(
     fleet: Sequence[RobotSpec] = DEFAULT_FLEET,
     human_tasks: bool = True,
     relocation: bool = True,
+    fremde: Sequence[RobotSpec] = (),
+    state_timeout_s: float = 12.0,
     verhalten: Verhalten = Verhalten.SELBST,
     people: Sequence[HumanSpec] | None = None,
     accept_timeout_s: float = 120.0,
@@ -61,6 +63,10 @@ def build_mission(
     given a task. ``relocation=False`` restores the behaviour up to phase 8: a crate in a pick-up bay a dead
     robot blocks is only reported. ``verhalten`` says how the simulated people answer tasks (see
     :class:`~tally.sim.human.Verhalten`).
+
+    ``fremde`` are robots the dispatcher leads but the simulation does not contain: they live elsewhere
+    and talk over a real broker (see :mod:`tally.mqtt.bruecke`). ``state_timeout_s`` is how long a robot may
+    stay silent before it counts as broken down.
     """
     if failures is None:
         serials = [spec.serial_number for spec in fleet]
@@ -79,8 +85,9 @@ def build_mission(
         scene.sim,
         scene.bus,
         scene.site,
-        scene.fleet,
+        (*scene.fleet, *fremde),
         scene.items,
+        state_timeout_s=state_timeout_s,
         handle_failures=handle_failures,
         prefer_orphans=prefer_orphans,
         human_tasks=human_tasks,

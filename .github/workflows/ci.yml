@@ -16,6 +16,14 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python }}
+      # Phase 10: a real MQTT broker and a foreign robot (open library vda-5050-lib) for
+      # tests/test_fremder_roboter.py. Without them those tests are skipped.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mosquitto mosquitto-clients
+      - run: npm ci --ignore-scripts
+        working-directory: gegenstelle
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
