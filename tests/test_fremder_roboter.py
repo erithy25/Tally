@@ -60,9 +60,9 @@ class Aufbau:
         self.tmp = tmp_path
         self.port = _free_port()
         self.processes: list[subprocess.Popen[bytes]] = []
-        config = tmp_path / "mosquitto.conf"
-        config.write_text(f"listener {self.port} 127.0.0.1\nallow_anonymous true\n", encoding="utf-8")
-        self._start(["mosquitto", "-c", str(config)], "mosquitto.log")
+        # Without a configuration file Mosquitto 2 runs "local only": on this machine, without a login. (A
+        # file would also do, but where Mosquitto is confined it may not read one from a temporary folder.)
+        self._start(["mosquitto", "-p", str(self.port)], "mosquitto.log")
         self._wait_for("mosquitto.log", "running", 10.0)
         self.mitschrift = tmp_path / "mitschrift.txt"
         with self.mitschrift.open("wb") as out:
