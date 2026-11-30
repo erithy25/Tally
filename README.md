@@ -29,12 +29,16 @@ Anbindung an echte Roboter.
 - **In 33 von 100 Läufen mit Ausfall muss ein Mensch eingreifen.** 29-mal, weil die Ladung schon auf dem
   ausgefallenen Roboter liegt (das löst keine Software), 4-mal, weil der Roboter im Abholort selbst
   liegen bleibt. Kein einziger Eingriff geht auf eine Entscheidung des Einsatzleiters zurück.
-- **"Temperatur 0 und fester Seed" macht das Sprachmodell nicht reproduzierbar.** Gemessen: 29 von 30
-  Antworten gleich bei zweiter Anfrage. Reproduzierbar ist Tally nur über gespeicherte Antworten. Tests,
-  Virtual-Time-Modus und aufgezeichnete Sitzungen nutzen ausschließlich diese.
-- **Das Sprachmodell wurde nur auf CPU gemessen** (rund 18 s je Ziel). Auf der RTX 3060 Ti oder einem Jetson
-  ist nichts gemessen.
-- **Nur unter Linux entwickelt und gemessen.** Windows und Jetson sind ungetestet.
+- **"Temperatur 0 und fester Seed" macht das Sprachmodell nicht reproduzierbar.** Gemessen auf CPU: 29 von 30
+  Antworten gleich bei zweiter Anfrage. Auf der RTX 3060 Ti waren 30 von 30 über 20 Durchläufe gleich, aber 2
+  von 30 anders als auf der CPU: Wiederholbar sind die Antworten höchstens auf derselben Hardware.
+  Reproduzierbar ist Tally nur über gespeicherte Antworten. Tests, Virtual-Time-Modus und aufgezeichnete
+  Sitzungen nutzen ausschließlich diese.
+- **Tempo des Sprachmodells:** auf der RTX 3060 Ti im Median 1,06 s je Ziel (95. Perzentil 1,81 s), auf 4
+  CPU-Kernen rund 18 s. Der Kaltstart auf der Grafikkarte dauerte 87 s; das Modell wird beim Start noch nicht
+  vorgeladen. Auf einem Jetson ist nichts gemessen.
+- **Unter Linux entwickelt.** Unter Windows ist nur die Messung aus Phase 6 belegt, Leitstand und Testsuite
+  dort nicht. Der Jetson ist ungetestet.
 - **Angelehnt an VDA 5050 Version 3.0.0, nicht konform oder zertifiziert.** Die Nachrichten bestehen die
   offiziellen Schemas; ein echter MQTT-Vermittler, die Selbstauskunft der Roboter und die stufenweise
   Freigabe fehlen.
@@ -109,7 +113,7 @@ Ergebnis dokumentiert, auch wo es negativ war.
 | 3 Sprache | Ziel in normaler Sprache (lokales Modell über Ollama), Erlaubnis | [vorab](docs/phasen/phase-3-vorab.md) | [5 bestätigt, 1 zur Hälfte widerlegt](docs/phasen/phase-3-ergebnis.md) |
 | 4 Bildschirm | Karte, Aufgabenliste, Logbuch, Erlaubnis im Browser | [vorab](docs/phasen/phase-4-vorab.md) | [4 bestätigt, 1 zur Hälfte wörtlich verfehlt](docs/phasen/phase-4-ergebnis.md) |
 | 5 Abnahme | Die sechs Punkte des Auftrags, je ein Test | [vorab](docs/phasen/phase-5-vorab.md) | [alle 6 erfüllt](docs/phasen/phase-5-ergebnis.md) |
-| 6 Grafikkarte | Zeit je Ziel für das Sprachmodell auf der RTX 3060 Ti | [vorab](docs/phasen/phase-6-vorab.md) | Messung steht aus |
+| 6 Grafikkarte | Zeit je Ziel für das Sprachmodell auf der RTX 3060 Ti | [vorab](docs/phasen/phase-6-vorab.md) | [2 von 2 bestätigt](docs/phasen/phase-6-ergebnis.md) |
 
 Die Regel für die Kennzahl "Eingriffe durch Menschen" steht in
 [docs/kennzahl-eingriffe.md](docs/kennzahl-eingriffe.md).
@@ -180,7 +184,8 @@ cd ui && pnpm install && pnpm build
 
 ## Nächste Schritte nach dem MVP
 
-1. Auf dem Windows-PC mit RTX 3060 Ti starten und das Tempo des Sprachmodells messen.
+1. Sprachmodell beim Start des Leitstands vorladen und geladen halten (Kaltstart auf der RTX 3060 Ti: 87 s,
+   danach rund 1 s je Ziel; siehe [Phase 6](docs/phasen/phase-6-ergebnis.md)).
 2. Bergungsaufgaben für Menschen (trifft die 29 nötigen Eingriffe: geführte Aufgabe statt bloßer Meldung).
 3. Blockierter Abholort (die 4 verbleibenden vermeidbaren Eingriffe).
 4. Echter MQTT-Vermittler und ein erster echter oder fremder VDA-5050-Simulator als Gegenstelle.

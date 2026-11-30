@@ -15,6 +15,10 @@
 ist gültig: Das Modell lag vor und nach den Durchläufen vollständig im Grafikspeicher, es ist ein lokales
 Modell, und keine Antwort enthielt Denktext.
 
+**Wiederholbar sind die Antworten nur auf derselben Hardware.** Auf diesem Rechner waren alle 20 Antworten je
+Ziel zeichengleich, aber 2 von 30 weichen von den CPU-Antworten aus Phase 3 ab (Nr. 11 und Nr. 27). Beide sind
+nach der unveränderten Regel aus Phase 3 richtig.
+
 ## Gültigkeit
 
 | Bedingung | Gemessen | Urteil |
@@ -68,6 +72,54 @@ Meine Erwartung war ein Median zwischen 1 und 3 s; er liegt am unteren Rand. Das
   - Nr. 27 ("Räum Halle 7 leer."): Andere Formulierung der Rückfrage ("Halle 7 ist keine gültige Zone." statt
     "Halle 7 ist nicht in der Liste der Zonen."), in beiden Fällen nicht verstanden und ohne Schritte.
 
+## Reproduzierbarkeit gilt nur auf derselben Hardware
+
+| Vergleich | Zeichengleiche Antworten |
+|---|---|
+| Grafikkarte gegen sich selbst, 20 Durchläufe in einer Sitzung | 30 von 30 Zielen |
+| CPU gegen sich selbst, 2 Anfragen (Phase 3, H3.4 b) | 29 von 30 Zielen |
+| Grafikkarte (Durchlauf 1) gegen CPU (gespeicherte Antwort aus Phase 3) | **28 von 30 Zielen** |
+
+Gleiches Modell (Digest `500a1f067a9f`), gleiche Ollama-Version (0.40.19), zeichengleiche Anfragen, Seed 42,
+Temperatur 0: trotzdem unterscheiden sich 2 von 30 Antworten zwischen Grafikkarte und CPU. Seed und Temperatur
+legen die Antwort also höchstens für einen Rechner fest, nicht über Hardware hinweg.
+
+Was daraus folgt:
+
+- **Über Rechner hinweg reproduzierbar ist Tally weiterhin nur über gespeicherte Antworten.** Tests,
+  Virtual-Time-Modus und aufgezeichnete Sitzungen spielen Kassetten ab und sind davon nicht betroffen.
+- **Die Kassetten stammen von der CPU.** Wer auf der Grafikkarte am laufenden Modell arbeitet, bekommt bei 2
+  von 30 Test-Zielen einen anderen Wortlaut als in der Kassette. Eine dort aufgezeichnete Sitzung ist ihre
+  eigene Aufnahme.
+- **Auch "auf derselben Hardware" ist nur schwach belegt:** eine Sitzung, ein Tag, Anfragen in immer derselben
+  Reihenfolge. In Phase 3 hing die Antwort davon ab, was der Server unmittelbar davor gerechnet hatte; eine
+  andere Reihenfolge wurde hier nicht gemessen.
+- **Nicht getrennt ist, woran es liegt.** Zwischen den beiden Messungen unterscheiden sich Recheneinheit
+  (Grafikkarte gegen CPU), Betriebssystem (Windows gegen Linux) und Rechner zugleich.
+
+Nr. 27 ist dasselbe Ziel, das schon in Phase 3 auf der CPU zwischen genau diesen beiden Formulierungen
+wechselte.
+
+## Wie Nr. 11 und Nr. 27 gewertet wurden
+
+**Nach der Regel aus Phase 3, unverändert. Es gibt keine neue Regel.** Sie steht in
+[phase-3-vorab.md](phase-3-vorab.md): Ein Plan gilt als richtig, wenn "verstanden" stimmt und, falls
+verstanden, die Schritte genau den erwarteten entsprechen (Reihenfolge unabhängiger Schritte egal). Das
+Mess-Skript ruft dafür dieselbe Funktion auf wie Phase 3 (`gleicher_plan`); Prüfcode, Anweisung und die 30
+Test-Ziele mit ihren erwarteten Plänen sind seit dem Stand von Phase 3 (`a0b6306`) nicht geändert. Beide
+Antworten wurden zusätzlich nachträglich einzeln durch diese Prüfung geschickt, mit demselben Ergebnis.
+
+| Nr. | Was verglichen wird | Grafikkarte | Erwartet | Urteil |
+|---|---|---|---|---|
+| 11 | Je Schritt `bringen`: Aktion, Kiste, Zielort | K1 nach Halle 1, K2 nach Halle 1 | K1 nach Halle 1, K2 nach Halle 1 | richtig |
+| 27 | Nur "verstanden" | nicht verstanden, keine Schritte | nicht verstanden | richtig |
+
+- **Nr. 11:** Das Feld `von` gehört bei `bringen` nicht zum Vergleich und wird von der Prüfung verworfen; es
+  hat keine Wirkung auf die Aufgaben. Die Angabe "Halle 2" stimmt sachlich (K1 und K2 liegen dort). Sie
+  verstößt aber gegen die Anweisung an das Modell, Felder leer zu lassen, die nicht zur Aktion gehören. Das
+  bewertet die Regel aus Phase 3 nicht. "Richtig" heißt hier also: richtiger Plan, nicht: makellose Form.
+- **Nr. 27:** Der Wortlaut der Rückfrage wird nicht verglichen, in Phase 3 ebenfalls nicht.
+
 ## Einschränkungen
 
 - **Ein Rechner, ein Lauf.** Eine Karte, eine Ollama-Version, ein Treiberstand, eine Sitzung von 20
@@ -76,7 +128,7 @@ Meine Erwartung war ein Median zwischen 1 und 3 s; er liegt am unteren Rand. Das
   Wie lange ein späterer Kaltstart dauert, ist nicht gemessen. 87 s sind für jemanden am Leitstand lang; das
   Modell sollte dort geladen bleiben.
 - **Die Antworten sind auf Grafikkarte und CPU nicht durchgehend dieselben** (28 von 30 zeichengleich). Seed 42
-  macht die Antworten auf diesem Rechner wiederholbar, nicht über Rechner hinweg.
+  macht die Antworten auf diesem Rechner wiederholbar, nicht über Rechner hinweg (siehe Abschnitt oben).
 - **Die 600 Messungen sind 30 Ziele mal 20.** Da alle 20 Antworten je Ziel zeichengleich sind, misst die
   Wiederholung vor allem die Streuung der Laufzeit, nicht 600 verschiedene Fälle.
 - **Gleiche Anweisung und gleiche Lage bei allen Anfragen.** Ollama kann den Anfang der Anweisung
@@ -85,6 +137,13 @@ Meine Erwartung war ein Median zwischen 1 und 3 s; er liegt am unteren Rand. Das
 - **0 MiB belegter Grafikspeicher vor dem Laden.** Die Karte war zu Beginn frei. Mit anderen Programmen auf der
   Karte kann das Modell teilweise in den Arbeitsspeicher rutschen; das Skript würde dann abbrechen.
 - **Anfragen nacheinander.** Mehrere gleichzeitige Bediener sind nicht gemessen.
+
+## Für nach dem MVP notiert
+
+- **Modell beim Start vorladen.** Der Kaltstart dauerte 87 s, danach rund 1 s je Ziel. Der Leitstand sollte
+  das Modell beim Start laden und geladen halten, statt den ersten Satz des Bedieners warten zu lassen. Zu
+  beachten: Ollama entlädt ein Modell nach Voreinstellung wieder, wenn eine Weile keine Anfrage kommt; die
+  Messung fragte ohne Pause und hat das nicht erfasst. Nicht umgesetzt, nur vorgemerkt.
 
 ## Was diese Phase nicht zeigt
 
