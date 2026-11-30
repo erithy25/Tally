@@ -1,0 +1,10 @@
+{
+  "name": "tally-gegenstelle",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Ein fremder, simulierter Roboter aus der offenen Bibliothek vda-5050-lib (Siemens AG / coaty, MIT). Nicht Teil von Tally: dient nur dazu, Tallys VDA-5050-Nachrichten an einer unabhaengigen Umsetzung der Norm zu pruefen.",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "vda-5050-lib": "1.8.0"
+  }
+}

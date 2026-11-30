@@ -137,13 +137,33 @@ def serve_command(args: argparse.Namespace) -> int:
             version = "nicht erreichbar"
         backend = Aufnahme(ollama, kassette_fuer(args.modell), reuse=False) if args.aufnehmen else ollama
         quelle = f"{args.modell} über Ollama {version} unter {args.ollama}"
+    fremde = []
+    mqtt = None
+    if args.fremd:
+        from tally.fremd import FremdFehler, broker_adresse, fremder_roboter
+        from tally.mqtt.client import MqttClient, MqttFehler
+
+        try:
+            fremde = [fremder_roboter(args.fremd, start=args.fremd_start, profil=args.fremd_profil)]
+            host, port = broker_adresse(args.broker)
+            mqtt = MqttClient(host, port, client_id="tally-einsatzleiter")
+            mqtt.connect()
+        except (FremdFehler, MqttFehler) as exc:
+            print(f"Abbruch: {exc}", file=sys.stderr)
+            return 2
     leitstand = Leitstand(
         args.seed,
         planer=Planer(backend, args.modell),
         flotte=args.flotte,
         menschen=args.menschen,
         bremse=True,
+        fremde=fremde,
     )
+    if mqtt is not None:
+        leitstand.verbinde(mqtt)
+        print(
+            f"Fremder Roboter {args.fremd} über den MQTT-Vermittler {args.broker}; Tally läuft in echter Zeit."
+        )
     adresse = f"http://{args.host}:{args.port}"
     print(f"Tally Leitstand: {adresse}  (Sprachmodell: {quelle})")
     print(
@@ -157,6 +177,26 @@ def serve_command(args: argparse.Namespace) -> int:
         leitstand, args.port, args.host, on_ready=(lambda: oeffne_browser(adresse)) if args.oeffnen else None
     )
     return 0
+
+
+def fremd_command(args: argparse.Namespace) -> int:
+    from tally.fremd import FremdFehler, broker_adresse, fremder_roboter, probe
+
+    try:
+        spec = fremder_roboter(args.roboter, name=args.name, start=args.start, profil=args.profil)
+        host, port = broker_adresse(args.broker)
+    except FremdFehler as exc:
+        print(f"Abbruch: {exc}", file=sys.stderr)
+        return 2
+    return probe(
+        spec,
+        host=host,
+        port=port,
+        kiste=args.kiste,
+        nach=args.nach,
+        dauer_s=args.dauer,
+        ergebnis=args.ergebnis,
+    )
 
 
 def oeffne_browser(adresse: str) -> bool:
@@ -238,7 +278,35 @@ def main(argv: Sequence[str] | None = None) -> int:
         default="bildschirm",
         help="wer auf Aufgaben für Menschen antwortet: die Knöpfe am Bildschirm, oder die simulierten Menschen selbst",
     )
+    serve_parser.add_argument(
+        "--fremd",
+        metavar="HERSTELLER/SERIENNUMMER",
+        help="statt der simulierten Flotte einen fremden Roboter über MQTT führen (VDA 5050 3.0.0)",
+    )
+    serve_parser.add_argument("--fremd-start", default="P1", help="Knoten, auf dem der fremde Roboter steht")
+    serve_parser.add_argument(
+        "--fremd-profil", default="vda-5050-lib", help="Angaben, die sein Hersteller verlangt"
+    )
+    serve_parser.add_argument("--broker", default="127.0.0.1:1883", help="Adresse des MQTT-Vermittlers")
     serve_parser.set_defaults(run=serve_command)
+    fremd_parser = sub.add_parser(
+        "fremd",
+        help="einem fremden Roboter über einen echten MQTT-Vermittler eine Aufgabe geben (VDA 5050 3.0.0)",
+    )
+    fremd_parser.add_argument("--roboter", required=True, metavar="HERSTELLER/SERIENNUMMER")
+    fremd_parser.add_argument("--name", default="", help="Name des Roboters für Logbuch und Karte")
+    fremd_parser.add_argument("--start", default="P1", help="Knoten, auf dem der Roboter steht")
+    fremd_parser.add_argument(
+        "--profil", default="vda-5050-lib", help="Angaben, die sein Hersteller verlangt"
+    )
+    fremd_parser.add_argument("--broker", default="127.0.0.1:1883", help="Adresse des MQTT-Vermittlers")
+    fremd_parser.add_argument("--kiste", default="K1")
+    fremd_parser.add_argument("--nach", default="Lager", help="Zielort der Kiste")
+    fremd_parser.add_argument("--dauer", type=float, default=180.0, help="höchstens so viele Sekunden warten")
+    fremd_parser.add_argument(
+        "--ergebnis", type=Path, help="Datei für das Ergebnis mit allen Nachrichten (JSON)"
+    )
+    fremd_parser.set_defaults(run=fremd_command)
     replay_parser = sub.add_parser("replay", help="eine aufgezeichnete Sitzung ohne Wartezeit nachspielen")
     replay_parser.add_argument("datei", type=Path, help="Datei mit dem Inhalt von /api/sitzung")
     replay_parser.set_defaults(run=replay_command)

@@ -19,9 +19,10 @@ In both cases it stays where it is and keeps blocking its node (two nodes if it 
 from __future__ import annotations
 
 import itertools
-from collections.abc import Generator
-from dataclasses import dataclass
+from collections.abc import Generator, Mapping
+from dataclasses import dataclass, field
 from enum import StrEnum
+from types import MappingProxyType
 from typing import Any
 
 from pydantic import ValidationError
@@ -80,6 +81,12 @@ class RobotSpec:
     pick_s: float = 8.0
     drop_s: float = 8.0
     inspect_s: float = 10.0
+    # For robots that are not Tally's own (phase 10). A foreign robot does not know Tally's map, so its
+    # orders carry the position of every node; and its maker may ask for parameters of its own on "pick"
+    # and "drop" (action type -> parameter -> value). Tally's simulated robots need neither.
+    positions_in_orders: bool = False
+    edge_endpoints: bool = False  # also name the start and end node of every edge (as up to VDA 5050 2.1)
+    action_parameters: Mapping[str, Mapping[str, Any]] = field(default_factory=lambda: MappingProxyType({}))
 
     @property
     def client_id(self) -> str:
