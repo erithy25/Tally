@@ -109,6 +109,7 @@ Ergebnis dokumentiert, auch wo es negativ war.
 | 3 Sprache | Ziel in normaler Sprache (lokales Modell über Ollama), Erlaubnis | [vorab](docs/phasen/phase-3-vorab.md) | [5 bestätigt, 1 zur Hälfte widerlegt](docs/phasen/phase-3-ergebnis.md) |
 | 4 Bildschirm | Karte, Aufgabenliste, Logbuch, Erlaubnis im Browser | [vorab](docs/phasen/phase-4-vorab.md) | [4 bestätigt, 1 zur Hälfte wörtlich verfehlt](docs/phasen/phase-4-ergebnis.md) |
 | 5 Abnahme | Die sechs Punkte des Auftrags, je ein Test | [vorab](docs/phasen/phase-5-vorab.md) | [alle 6 erfüllt](docs/phasen/phase-5-ergebnis.md) |
+| 6 Grafikkarte | Zeit je Ziel für das Sprachmodell auf der RTX 3060 Ti | [vorab](docs/phasen/phase-6-vorab.md) | Messung steht aus |
 
 Die Regel für die Kennzahl "Eingriffe durch Menschen" steht in
 [docs/kennzahl-eingriffe.md](docs/kennzahl-eingriffe.md).

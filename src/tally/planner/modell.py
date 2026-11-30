@@ -46,39 +46,80 @@ def request_key(request: Request) -> str:
 class OllamaBackend:
     """A local Ollama server. Only the standard library is used."""
 
+    _STATS = (
+        "total_duration",
+        "load_duration",
+        "prompt_eval_count",
+        "prompt_eval_duration",
+        "eval_count",
+        "eval_duration",
+    )
+
     def __init__(self, host: str = "http://127.0.0.1:11434", timeout_s: float = 600.0) -> None:
         self.host = host.rstrip("/")
         self.timeout_s = timeout_s
         self.last_stats: dict[str, Any] = {}
 
-    def chat(self, request: Request) -> str:
-        body = json.dumps({**request, "stream": False}).encode("utf-8")
+    def _hole(
+        self, pfad: str, body: dict[str, Any] | None = None, *, timeout_s: float | None = None
+    ) -> dict[str, Any]:
+        """One call to the server: GET without ``body``, POST with it. The answer is a JSON object."""
         http_request = urllib.request.Request(
-            f"{self.host}/api/chat", data=body, headers={"Content-Type": "application/json"}, method="POST"
+            f"{self.host}{pfad}",
+            data=None if body is None else json.dumps(body).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="GET" if body is None else "POST",
         )
         try:
-            with urllib.request.urlopen(http_request, timeout=self.timeout_s) as response:
-                reply = json.loads(response.read().decode("utf-8"))
+            with urllib.request.urlopen(
+                http_request, timeout=self.timeout_s if timeout_s is None else timeout_s
+            ) as response:
+                raw = response.read()
+        except urllib.error.HTTPError as exc:
+            # The server is there but refuses (for example a model that was never pulled).
+            raise ModellFehler(f"Ollama meldet: {_fehlertext(exc)}") from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise ModellFehler(f"Ollama unter {self.host} ist nicht erreichbar: {exc}") from exc
-        except json.JSONDecodeError as exc:
+        try:
+            reply = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ModellFehler("Ollama hat keine gültige Antwort geliefert") from exc
+        if not isinstance(reply, dict):
+            raise ModellFehler("Ollama hat keine gültige Antwort geliefert")
         if "error" in reply:
             raise ModellFehler(f"Ollama meldet: {reply['error']}")
-        self.last_stats = {
-            key: reply[key] for key in ("total_duration", "eval_count", "prompt_eval_count") if key in reply
-        }
+        return reply
+
+    def chat(self, request: Request) -> str:
+        reply = self._hole("/api/chat", {**request, "stream": False})
+        self.last_stats = {key: reply[key] for key in self._STATS if key in reply}
         content = reply.get("message", {}).get("content")
         if not isinstance(content, str):
             raise ModellFehler("Ollama hat keinen Antworttext geliefert")
         return content
 
     def version(self) -> str:
-        try:
-            with urllib.request.urlopen(f"{self.host}/api/version", timeout=5.0) as response:
-                return str(json.loads(response.read().decode("utf-8")).get("version", "?"))
-        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
-            raise ModellFehler(f"Ollama unter {self.host} ist nicht erreichbar: {exc}") from exc
+        return str(self._hole("/api/version", timeout_s=5.0).get("version", "?"))
+
+    def geladen(self) -> list[dict[str, Any]]:
+        """The models the server holds in memory right now (``/api/ps``), with ``size`` and ``size_vram``."""
+        modelle = self._hole("/api/ps", timeout_s=10.0).get("models")
+        return [modell for modell in modelle if isinstance(modell, dict)] if isinstance(modelle, list) else []
+
+    def entlade(self, modell: str) -> None:
+        """Ask the server to drop ``modell`` from memory, so that the next question loads it afresh."""
+        self._hole("/api/generate", {"model": modell, "keep_alive": 0, "stream": False}, timeout_s=60.0)
+
+
+def _fehlertext(exc: urllib.error.HTTPError) -> str:
+    """What the server said in an error answer, or at least its status line."""
+    try:
+        reply = json.loads(exc.read().decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return f"HTTP {exc.code} {exc.reason}"
+    if isinstance(reply, dict) and reply.get("error"):
+        return str(reply["error"])
+    return f"HTTP {exc.code} {exc.reason}"
 
 
 class Kassette:
