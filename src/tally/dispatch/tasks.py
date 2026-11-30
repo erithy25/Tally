@@ -22,6 +22,8 @@ class TaskStatus(StrEnum):
     BLOCKIERT = "blockiert"  # cannot be done without a person; reported
     WARTET = "wartet auf Erlaubnis"  # risky: nothing is sent to a robot before a person says yes
     ABGELEHNT = "abgelehnt"  # a person said no
+    MENSCH_GEFRAGT = "Mensch gefragt"  # only a person can do it: one is being looked for or has been asked
+    MENSCH_ARBEITET = "Mensch arbeitet"  # a person has accepted it
 
 
 TERMINAL = frozenset({TaskStatus.ERLEDIGT, TaskStatus.BLOCKIERT, TaskStatus.ABGELEHNT})
@@ -35,6 +37,7 @@ class TaskChange:
     status: TaskStatus
     robot: str | None
     log_seq: int
+    mensch: str | None = None
 
 
 @dataclass
@@ -54,6 +57,8 @@ class Task:
     drop_node: str | None = None
     note: str | None = None  # result, or why it is blocked
     freigabe: str | None = None  # permission request this task waits (or waited) for
+    mensch: str | None = None  # the person who has been asked to do it, is doing it or did it
+    anleitung: str | None = None  # the guiding sentence given to that person
     earlier_robots: list[str] = field(default_factory=list)
     rejections: int = 0
     history: list[TaskChange] = field(default_factory=list)
@@ -78,9 +83,17 @@ class Task:
             "dependsOn": list(self.depends_on),
             "note": self.note,
             "freigabe": self.freigabe,
+            "mensch": self.mensch,
+            "anleitung": self.anleitung,
             "earlierRobots": list(self.earlier_robots),
             "history": [
-                {"t": c.t, "status": c.status.value, "robot": c.robot, "logSeq": c.log_seq}
+                {
+                    "t": c.t,
+                    "status": c.status.value,
+                    "robot": c.robot,
+                    "mensch": c.mensch,
+                    "logSeq": c.log_seq,
+                }
                 for c in self.history
             ],
         }
@@ -103,11 +116,21 @@ class TaskBoard:
         task.history.append(TaskChange(self._sim.now, task.status, task.robot, log_seq))
         return task
 
-    def change(self, task: Task, status: TaskStatus, log_seq: int, *, robot: str | None = None) -> None:
-        """Set a new status (and assignee) and remember which logbook entry explains it."""
+    def change(
+        self,
+        task: Task,
+        status: TaskStatus,
+        log_seq: int,
+        *,
+        robot: str | None = None,
+        mensch: str | None = None,
+    ) -> None:
+        """Set a new status (and assignee: a robot or a person) and remember which logbook entry explains
+        it."""
         task.status = status
         task.robot = robot
-        task.history.append(TaskChange(self._sim.now, status, robot, log_seq))
+        task.mensch = mensch
+        task.history.append(TaskChange(self._sim.now, status, robot, log_seq, mensch))
 
     def __iter__(self) -> Iterator[Task]:
         return iter(self._tasks.values())

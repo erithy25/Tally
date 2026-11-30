@@ -12,6 +12,7 @@ import pytest
 from tally.experiments.phase2 import measure
 from tally.experiments.phase2b import VARIANTS
 from tally.experiments.phase5 import ABNAHME
+from tally.experiments.phase7 import AUFBAUTEN
 from tally.vda5050.schemas import SCHEMA_NAMES, load_schema
 
 
@@ -43,13 +44,17 @@ def measured_runs() -> Callable[[str], list[dict[str, Any]]]:
 
     "A", "B", "C" are the variants of ``tally.experiments.phase2b.VARIANTS`` ("C" is the default of phase
     2b, "A" the state of phase 2). "ABNAHME" is the MVP acceptance of phase 5: two inspectors and the goal
-    given as a sentence. Each variant is measured once per test session, however many tests ask for it.
+    given as a sentence. "P7-C" and "P7-ABNAHME" are the same two set-ups with guided tasks for people
+    (phase 7). Each variant is measured once per test session, however many tests ask for it.
     """
     cache: dict[str, list[dict[str, Any]]] = {}
 
     def get(variant: str) -> list[dict[str, Any]]:
         if variant not in cache:
-            options = ABNAHME if variant == "ABNAHME" else VARIANTS[variant]
+            if variant.startswith("P7-"):
+                options = AUFBAUTEN[variant.removeprefix("P7-")]
+            else:
+                options = ABNAHME if variant == "ABNAHME" else VARIANTS[variant]
             before = len(NETZ_VERSUCHE)
             cache[variant] = [measure(seed, **options) for seed in range(100)]
             NETZ_VERSUCHE_BEI_MESSUNG[variant] = len(NETZ_VERSUCHE) - before

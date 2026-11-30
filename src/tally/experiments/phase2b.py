@@ -20,10 +20,12 @@ from typing import Any
 
 from tally.experiments.phase2 import measure, summarize
 
+# ``human_tasks`` is off in all three: guided tasks for people came with phase 7, and these variants keep
+# measuring what the reports of phases 2 and 2b describe.
 VARIANTS: dict[str, dict[str, Any]] = {
-    "A": {"second_access": False, "prefer_orphans": False},
-    "B": {"second_access": False, "prefer_orphans": True},
-    "C": {"second_access": True, "prefer_orphans": True},
+    "A": {"second_access": False, "prefer_orphans": False, "human_tasks": False},
+    "B": {"second_access": False, "prefer_orphans": True, "human_tasks": False},
+    "C": {"second_access": True, "prefer_orphans": True, "human_tasks": False},
 }
 
 

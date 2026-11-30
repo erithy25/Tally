@@ -1,9 +1,9 @@
 """One live session of the control room: the simulation running in real time, plus everything people do.
 
 The session records every input from outside (a goal with the model's answers, a permission, a triggered
-breakdown) together with the simulation time at which it took effect. :func:`spiele_nach` replays such a
-recording in virtual time: no waiting, no language model, and the same logbook and event log as the live
-session, bit for bit.
+breakdown, a person's answer to a task) together with the simulation time at which it took effect.
+:func:`spiele_nach` replays such a recording in virtual time: no waiting, no language model, and the same
+logbook and event log as the live session, bit for bit.
 
 Thread model: the simulation and the dispatcher are only ever touched while holding :attr:`Leitstand.lock`.
 The language model is asked outside the lock (it can take many seconds); its answer is applied under it.
@@ -17,16 +17,20 @@ from collections.abc import Callable
 from typing import Any
 
 from tally.dispatch.dispatcher import PlanKonflikt
+from tally.dispatch.logbook import EntryKind, LogEntry
 from tally.experiments.phase2 import fingerprint
 from tally.mission import Mission, build_mission
 from tally.planner.modell import Kassette, ModellFehler, Request, request_key
 from tally.planner.plan import Weltwissen
 from tally.planner.planer import Planer, PlanErgebnis
 from tally.scenario import FLEETS
+from tally.sim.human import Antwort, MenschFehler, Verhalten
 from tally.sim.robot import FailureKind
 
 LOGBUCH_LIMIT = 200
-SITZUNG_VERSION = 1
+# 1: the MVP (a load on a dead robot was only reported). 2: since phase 7, with guided tasks for people and
+# their answers. Recordings of version 1 are replayed with the behaviour of the MVP.
+SITZUNG_VERSION = 2
 
 
 class EingabeFehler(ValueError):
@@ -47,16 +51,48 @@ class _Antworten:
 
 
 class Leitstand:
-    def __init__(self, seed: int = 0, *, planer: Planer | None = None, flotte: str = "standard") -> None:
+    def __init__(
+        self,
+        seed: int = 0,
+        *,
+        planer: Planer | None = None,
+        flotte: str = "standard",
+        menschen: str = "bildschirm",
+        aufgaben_fuer_menschen: bool = True,
+        bremse: bool = False,
+    ) -> None:
+        """``menschen`` says who answers the tasks given to people: ``"bildschirm"`` (the buttons on the
+        screen; only the body is simulated) or ``"selbst"`` (the simulated people answer by themselves).
+        With ``bremse`` a session running faster than real time falls back to real time whenever a task is
+        offered to a person who answers on the screen."""
         if flotte not in FLEETS:
             raise EingabeFehler(f"unbekannte Flotte {flotte!r}; bekannt: {', '.join(sorted(FLEETS))}")
+        try:
+            verhalten = Verhalten(menschen)
+        except ValueError as exc:
+            raise EingabeFehler(
+                f"unbekanntes Verhalten der Menschen {menschen!r}; bekannt: bildschirm, selbst"
+            ) from exc
         self.seed = seed
         self.planer = planer
         self.flotte = flotte
-        self.mission: Mission = build_mission(seed, with_failure=False, goal=None, fleet=FLEETS[flotte])
+        self.menschen = verhalten.value
+        self.aufgaben_fuer_menschen = aufgaben_fuer_menschen
+        self.mission: Mission = build_mission(
+            seed,
+            with_failure=False,
+            goal=None,
+            fleet=FLEETS[flotte],
+            human_tasks=aufgaben_fuer_menschen,
+            verhalten=verhalten,
+        )
         self.lock = threading.RLock()
         self.tempo = 1.0
         self.pausiert = False
+        self.bremse = bremse
+        self.hinweis = ""  # a short note for the screen (why the tempo changed)
+        self._neues_angebot = False
+        self.mission.dispatcher.logbook.listen(self._beobachte)
         self.eingaben: list[dict[str, Any]] = []
         self.planung: dict[str, Any] = {"status": "bereit", "text": "", "meldung": ""}
         self._welt_bei_anfrage: dict[int, Weltwissen] = {}
@@ -76,6 +112,21 @@ class Leitstand:
             if bis_s > self.jetzt:
                 self.mission.run(bis_s)
 
+    def _beobachte(self, entry: LogEntry) -> None:
+        if self.bremse and entry.kind is EntryKind.MENSCH_AUFGABE:
+            self._neues_angebot = self.menschen == Verhalten.BILDSCHIRM.value
+
+    def bremse_bei_angebot(self) -> None:
+        """A task was just offered to a person who answers on the screen: fall back to real time, so that
+        the 120 s for the answer are 120 real seconds and not six."""
+        with self.lock:
+            if not self._neues_angebot:
+                return
+            self._neues_angebot = False
+            if self.tempo > 1.0:
+                self.tempo = 1.0
+                self.hinweis = "Tempo auf 1× gestellt: Eine Aufgabe wartet auf Antwort."
+
     def starte(self, takt_s: float = 0.05, clock: Callable[[], float] = time.monotonic) -> None:
         """Let the simulation follow real time (times :attr:`tempo`) in a background thread."""
         if self._thread is not None:
@@ -88,6 +139,7 @@ class Leitstand:
                 with self.lock:
                     if not self.pausiert:
                         self.vor(self.jetzt + (now - last) * self.tempo)
+                        self.bremse_bei_angebot()
                 last = now
 
         self._thread = threading.Thread(target=loop, name="tally-simulation", daemon=True)
@@ -106,6 +158,7 @@ class Leitstand:
                 if not 0.1 <= faktor <= 100.0:
                     raise EingabeFehler("Das Tempo muss zwischen 0,1 und 100 liegen.")
                 self.tempo = float(faktor)
+                self.hinweis = ""
             if pausiert is not None:
                 self.pausiert = bool(pausiert)
 
@@ -246,6 +299,36 @@ class Leitstand:
                 {"art": "ausfall", "t": self.jetzt, "robot": robot, "ausfallart": kind.value}
             )
 
+    def mensch_antwort(self, mensch: str, task: str, antwort: str, grund: str = "") -> None:
+        """A person's answer to a task, pressed on the screen: "angenommen", "erledigt" or "geht_nicht".
+
+        The answer goes through the simulated person, as if pressed on their own device: "erledigt" is
+        refused until the crate really stands in a bay, "geht nicht" once it is in the person's hands.
+        """
+        with self.lock:
+            humans = self.mission.scene.humans
+            if mensch not in humans:
+                raise EingabeFehler(f"Den Menschen {mensch} gibt es nicht.")
+            try:
+                gegeben = Antwort(antwort)
+                humans[mensch].antworte(task, gegeben, grund.strip())
+            except MenschFehler as exc:
+                raise EingabeFehler(str(exc)) from exc
+            except ValueError as exc:
+                raise EingabeFehler(
+                    "Die Antwort muss 'angenommen', 'erledigt' oder 'geht_nicht' sein."
+                ) from exc
+            self.eingaben.append(
+                {
+                    "art": "mensch_antwort",
+                    "t": self.jetzt,
+                    "mensch": mensch,
+                    "task": task,
+                    "antwort": gegeben.value,
+                    "grund": grund.strip(),
+                }
+            )
+
     # ------------------------------------------------------------------ what the screen shows
     def zustand(self) -> dict[str, Any]:
         with self.lock:
@@ -258,6 +341,8 @@ class Leitstand:
             snapshot["planung"] = dict(self.planung)
             snapshot["modell"] = self.planer.modell if self.planer is not None else None
             snapshot["seed"] = self.seed
+            snapshot["menschen"] = self.menschen
+            snapshot["hinweis"] = self.hinweis
             return snapshot
 
     def karte(self) -> dict[str, Any]:
@@ -274,6 +359,8 @@ class Leitstand:
                 "version": SITZUNG_VERSION,
                 "seed": self.seed,
                 "flotte": self.flotte,
+                "menschen": self.menschen,
+                "aufgaben_fuer_menschen": self.aufgaben_fuer_menschen,
                 "ende_t": self.jetzt,
                 "eingaben": [dict(eingabe) for eingabe in self.eingaben],
                 "fingerabdruck": fingerprint(self.mission),
@@ -283,9 +370,15 @@ class Leitstand:
 
 def spiele_nach(sitzung: dict[str, Any]) -> Leitstand:
     """Replay a recorded session in virtual time and return the control room in its final state."""
-    if sitzung.get("version") != SITZUNG_VERSION:
-        raise EingabeFehler(f"unbekannte Sitzungs-Version {sitzung.get('version')!r}")
-    leitstand = Leitstand(int(sitzung["seed"]), flotte=str(sitzung.get("flotte", "standard")))
+    version = sitzung.get("version")
+    if version not in (1, SITZUNG_VERSION):
+        raise EingabeFehler(f"unbekannte Sitzungs-Version {version!r}")
+    leitstand = Leitstand(
+        int(sitzung["seed"]),
+        flotte=str(sitzung.get("flotte", "standard")),
+        menschen=str(sitzung.get("menschen", "bildschirm")),
+        aufgaben_fuer_menschen=version != 1 and bool(sitzung.get("aufgaben_fuer_menschen", True)),
+    )
     for eingabe in sitzung["eingaben"]:
         leitstand.vor(float(eingabe["t"]))
         art = eingabe["art"]
@@ -305,6 +398,10 @@ def spiele_nach(sitzung: dict[str, Any]) -> Leitstand:
             leitstand.erlaubnis(eingabe["freigabe"], eingabe["erteilt"], eingabe["wer"])
         elif art == "ausfall":
             leitstand.ausfall(eingabe["robot"], eingabe["ausfallart"])
+        elif art == "mensch_antwort":
+            leitstand.mensch_antwort(
+                eingabe["mensch"], eingabe["task"], eingabe["antwort"], eingabe.get("grund", "")
+            )
         else:
             raise EingabeFehler(f"unbekannte Eingabe {art!r} in der Sitzung")
     leitstand.vor(float(sitzung["ende_t"]))

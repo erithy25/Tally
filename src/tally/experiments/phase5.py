@@ -19,7 +19,8 @@ from typing import Any
 from tally.experiments.phase2 import measure, summarize
 
 SATZ = "Halle 2 bis heute Abend leer räumen"
-ABNAHME: dict[str, Any] = {"fleet": "abnahme", "satz": SATZ}
+# ``human_tasks`` is off: the acceptance of the MVP was measured before people were given tasks (phase 7).
+ABNAHME: dict[str, Any] = {"fleet": "abnahme", "satz": SATZ, "human_tasks": False}
 
 
 def measure_acceptance(seed: int, *, with_failure: bool = True) -> dict[str, Any]:

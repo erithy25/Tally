@@ -36,9 +36,12 @@ class EntryKind(StrEnum):
     UMLEITUNG = "Umleitung"  # a robot is stopped or sent another way
     PARKEN = "Parken"  # a robot is sent to its parking spot
     MELDUNG = "Meldung"  # a person is asked to step in (escalation)
+    MENSCH_AUFGABE = "Aufgabe an Mensch"  # a guided task is offered to one particular person
+    RUECKZUG = "Rückzug"  # a task offered to or accepted by a person is taken back
     ANFRAGE = "Anfrage"  # a person is asked for permission before a risky step
     RUECKFRAGE = "Rückfrage"  # a goal was not accepted; the person is asked to rephrase
     ERLAUBNIS = "Erlaubnis"  # observation: a person granted or refused a permission
+    ANTWORT = "Antwort"  # observation: a person accepted a task or said they cannot do it
     ERLEDIGT = "Erledigt"  # observation: a task is done
     BEOBACHTUNG = "Beobachtung"  # observation: anything else worth noting
 
@@ -53,6 +56,8 @@ DECISIONS = frozenset(
         EntryKind.UMLEITUNG,
         EntryKind.PARKEN,
         EntryKind.MELDUNG,
+        EntryKind.MENSCH_AUFGABE,
+        EntryKind.RUECKZUG,
         EntryKind.ANFRAGE,
         EntryKind.RUECKFRAGE,
     }

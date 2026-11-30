@@ -24,7 +24,8 @@ from tally.dispatch.logbook import EntryKind, LogEntry
 from tally.dispatch.tasks import TaskStatus
 from tally.mission import STANDARD_GOAL, Mission, build_mission
 from tally.scenario import FLEETS
-from tally.world.sitemap import User
+from tally.sim.human import Verhalten
+from tally.world.sitemap import NodeKind, User
 
 MAX_S = 3600.0
 REASSIGN_WITHIN_S = 2.0
@@ -78,6 +79,90 @@ def _watch_allocations(mission: Mission) -> list[dict[str, Any]]:
     return checks
 
 
+HUMAN_TOLERANCE_M = 2.0  # people report their position once a second and walk 1.3 m/s
+
+
+def _watch_people(mission: Mission) -> list[dict[str, Any]]:
+    """Check every task given to a person against the simulation's truth at the moment it is logged
+    (H7.4): was the chosen person really the nearest free one?
+
+    "Free" and "near" are recomputed from the simulation itself: who truly has no offer and no task, where
+    everyone truly stands (the rest of the stretch of footpath a walking person is on counts), and where
+    the broken-down robot truly lies.
+
+    ``problems`` lists what breaks the criterion (a nearer free person was passed over, or the chosen one
+    was not free). ``distance_error_m`` is how far the distance written into the logbook is from the true
+    length of the way the person is told to take (descriptive).
+    """
+    checks: list[dict[str, Any]] = []
+    scene = mission.scene
+    world, site = scene.world, scene.site
+
+    def true_distance(human_id: str, zugang: str, x: float, y: float) -> float | None:
+        entity = world.entities[human_id]
+        if entity.off_path:
+            return None
+        start, rest = entity.node, 0.0
+        if entity.motion is not None:
+            start = entity.motion.end
+            px, py = world.xy(human_id)
+            ex, ey = site.position(start)
+            rest = ((px - ex) ** 2 + (py - ey) ** 2) ** 0.5
+        route = site.route(start, zugang, User.HUMAN)
+        if route is None:
+            return None
+        zx, zy = site.position(zugang)
+        return float(rest + route.length + ((x - zx) ** 2 + (y - zy) ** 2) ** 0.5)
+
+    def on_entry(entry: LogEntry) -> None:
+        if entry.kind is not EntryKind.MENSCH_AUFGABE:
+            return
+        chosen = entry.data["chosen"]
+        aufgabe = mission.dispatcher.aufgaben[str(entry.task)]
+        frozen = world.entities[aufgabe.roboter].frozen_at
+        problems: list[str] = []
+        truth: dict[str, float | None] = {}
+        errors: list[float] = []
+        if frozen is None:
+            problems.append(f"{aufgabe.roboter} has not truly failed")
+        else:
+            asked_before = {angebot.mensch for angebot in aufgabe.angebote}
+            nearest_point = site.nearest(*frozen, NodeKind.WALK)
+            logged = {c["mensch"]: c["distanceM"] for c in entry.data["candidates"]}
+            for human_id, human in sorted(scene.humans.items()):
+                if human.beschaeftigt or (human_id in asked_before and human_id != chosen):
+                    continue
+                truth[human_id] = true_distance(human_id, nearest_point, *frozen)
+                told = true_distance(human_id, aufgabe.zugang, *frozen)
+                if told is not None and human_id not in logged:
+                    problems.append(
+                        f"{human_id} was truly free ({told:.1f} m) but is not among the candidates"
+                    )
+                elif told is not None:
+                    errors.append(abs(told - logged[human_id]))
+            mine = truth.get(chosen)
+            others = [d for human_id, d in truth.items() if human_id != chosen and d is not None]
+            if mine is None:
+                problems.append(f"{chosen} was not truly free or has no way: {truth}")
+            elif others and mine > min(others) + HUMAN_TOLERANCE_M:
+                problems.append(f"{chosen} was not truly the nearest free person: {truth}")
+        checks.append(
+            {
+                "seq": entry.seq,
+                "t": entry.t,
+                "chosen": chosen,
+                "truth": truth,
+                "problems": problems,
+                "distance_error_m": round(max(errors), 3) if errors else None,
+                "access_point_differs": frozen is not None
+                and site.nearest(*frozen, NodeKind.WALK) != aufgabe.zugang,
+            }
+        )
+
+    mission.dispatcher.logbook.listen(on_entry)
+    return checks
+
+
 def measure(
     seed: int,
     *,
@@ -88,11 +173,15 @@ def measure(
     prefer_orphans: bool = True,
     fleet: str = "standard",
     satz: str | None = None,
+    human_tasks: bool = True,
+    verhalten: str = "selbst",
 ) -> dict[str, Any]:
     """Run one mission and return everything the criteria need.
 
     ``satz`` gives the goal as a sentence, translated by the main model from its recorded answer; without it
-    the structured standard goal ("clear Halle 2 into the Lager") is used.
+    the structured standard goal ("clear Halle 2 into the Lager") is used. ``human_tasks=False`` measures
+    the MVP's behaviour (a load on a dead robot is only reported); ``verhalten`` says how the simulated
+    people answer tasks.
     """
     mission = build_mission(
         seed,
@@ -102,6 +191,8 @@ def measure(
         prefer_orphans=prefer_orphans,
         fleet=FLEETS[fleet],
         goal=None if satz is not None else STANDARD_GOAL,
+        human_tasks=human_tasks,
+        verhalten=Verhalten(verhalten),
     )
     if satz is not None:
         from tally.experiments.phase3 import kassette_fuer
@@ -113,6 +204,7 @@ def measure(
         if not ergebnis.verstanden:
             raise RuntimeError(f"the recorded model answer did not accept {satz!r}: {ergebnis.grund}")
     allocation_checks = _watch_allocations(mission)
+    people_checks = _watch_people(mission)
     end = mission.run_until_done(max_s)
     dispatcher, scene = mission.dispatcher, mission.scene
     logbook = dispatcher.logbook.to_dicts()
@@ -141,6 +233,18 @@ def measure(
                 "final": dispatcher.board.get(entry.task).status.value,
             }
 
+    zone_of = {node: zone for zone, nodes in scene.site.zones.items() for node in nodes}
+    aufgaben = []
+    for aufgabe in dispatcher.aufgaben.values():
+        record = aufgabe.to_dict()
+        record["zone_truth"] = zone_of.get(scene.world.items[aufgabe.kiste])  # where the crate really is
+        record["final"] = dispatcher.board.get(aufgabe.task).status.value
+        record["detected_at_s"] = aufgabe.angelegt_t
+        aufgaben.append(record)
+    meldung_ursachen = [entry.data.get("ursache") for entry in dispatcher.meldungen]
+    # a guided task counts like a report with the cause that triggered it (docs/kennzahl-eingriffe.md)
+    eingriff_ursachen = [*meldung_ursachen, *(aufgabe.ursache for aufgabe in dispatcher.aufgaben.values())]
+
     return {
         "seed": seed,
         "end_s": end,
@@ -159,12 +263,23 @@ def measure(
         },
         "false_alarms": sorted(robot for robot in detections if robot not in truth),
         "tasks": dict(Counter(task["status"] for task in tasks)),
-        "open_tasks": sorted(task["id"] for task in tasks if task["status"] in ("offen", "zugeteilt")),
+        "open_tasks": sorted(
+            task["id"]
+            for task in tasks
+            if task["status"] in ("offen", "zugeteilt", "Mensch gefragt", "Mensch arbeitet")
+        ),
         "orphan": orphan,
         "crates_in_store": len(scene.world.items_in_zone("Lager")),
         "meldungen": [entry.grund for entry in dispatcher.meldungen],
-        "meldung_ursachen": [entry.data.get("ursache") for entry in dispatcher.meldungen],
-        "eingriff": lauf_einstufung([entry.data.get("ursache") for entry in dispatcher.meldungen]),
+        "meldung_ursachen": meldung_ursachen,
+        "eingriff_ursachen": eingriff_ursachen,
+        "eingriff": lauf_einstufung(eingriff_ursachen),
+        "mensch_aufgaben": aufgaben,
+        "mensch_zuteilungen": people_checks,
+        "begegnungen": audit.near_misses(scene.trace, scene.site.to_dict(), limit_m=2.0),
+        "human_distance_m": {
+            human_id: round(scene.world.entities[human_id].distance_m, 1) for human_id in sorted(scene.humans)
+        },
         "entries": dict(Counter(entry["kind"] for entry in logbook)),
         "unexplained_messages": audit.unexplained_messages(scene.trace, logbook),
         "unexplained_task_changes": audit.unexplained_task_changes(tasks, logbook),
@@ -293,11 +408,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--seeds", type=int, default=100)
     parser.add_argument("--no-baseline", action="store_true", help="skip the runs without failure handling")
     args = parser.parse_args(argv)
-    results = [measure(seed) for seed in range(args.seeds)]
+    # human_tasks=False: this script keeps measuring what the phase-2 criteria were written for
+    results = [measure(seed, human_tasks=False) for seed in range(args.seeds)]
     baseline = None
     if not args.no_baseline:
-        baseline = [measure(seed, handle_failures=False, max_s=1800.0) for seed in range(args.seeds)]
-    quiet = [measure(seed, with_failure=False) for seed in range(min(20, args.seeds))]
+        baseline = [
+            measure(seed, handle_failures=False, max_s=1800.0, human_tasks=False)
+            for seed in range(args.seeds)
+        ]
+    quiet = [measure(seed, with_failure=False, human_tasks=False) for seed in range(min(20, args.seeds))]
     summary = summarize(results, baseline)
     summary["without_failure"] = {
         "runs": len(quiet),

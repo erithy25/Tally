@@ -2,14 +2,14 @@
 
 Offline-Einsatzleiter für gemischte Teams aus Robotern und Menschen. Läuft ohne Internet auf einem normalen
 Rechner und koordiniert selbstständig: Ziel in normaler Sprache rein, Aufgaben an Roboter verteilen, bei
-Ausfällen neu verteilen, jede Entscheidung mit Grund ins Logbuch schreiben, bei riskanten Schritten vorher
-fragen.
+Ausfällen neu verteilen, Menschen eine geführte Aufgabe geben, wo nur ein Mensch helfen kann, jede
+Entscheidung mit Grund ins Logbuch schreiben, bei riskanten Schritten vorher fragen.
 
 Gedacht für Orte ohne verlässliches Netz: eine Mars-Basis (4 bis 24 Minuten Funkverzögerung je Richtung),
 auf der Erde Minen, Schiffe, Bohrinseln und große Lager.
 
-**Stand: Die erste Version (MVP) ist fertig und abgenommen.** Alles ist reine Simulation; es gibt keine
-Anbindung an echte Roboter.
+**Stand: Die erste Version (MVP) ist fertig und abgenommen. Seit Phase 7 bekommen Menschen geführte Aufgaben
+statt bloßer Meldungen.** Alles ist reine Simulation; es gibt keine Anbindung an echte Roboter.
 
 ## Was die erste Version kann
 
@@ -29,6 +29,14 @@ Anbindung an echte Roboter.
 - **In 33 von 100 Läufen mit Ausfall muss ein Mensch eingreifen.** 29-mal, weil die Ladung schon auf dem
   ausgefallenen Roboter liegt (das löst keine Software), 4-mal, weil der Roboter im Abholort selbst
   liegen bleibt. Kein einziger Eingriff geht auf eine Entscheidung des Einsatzleiters zurück.
+- **Die 29 sind seit Phase 7 geführte Aufgaben und werden gelöst, bleiben aber Eingriffe.** Der nächste
+  freie Mensch bekommt einen Satz wie "Mira: Geh zum Fahrweg bei H1-A, nimm K4 von Atlas 2, bring sie nach
+  L-A (Lager)." In der Messung kamen 29 von 29 Kisten an, im Median 111 s nach dem Erkennen des Ausfalls
+  (längstens 187 s). Vorher blieb die Kiste liegen. Die Kennzahl zählt sie weiter als "Eingriff nötig".
+- **Der Mensch läuft dafür über die Fahrspur, und die Simulation lässt Roboter nicht für ihn bremsen.** In 2
+  von 100 Läufen kam ein fahrender Roboter näher als 2 m an den Menschen heran (im anderen Aufbau in 4 Läufen,
+  einmal auf 0,3 m). Vor jedem echten Einsatz muss das gelöst sein; siehe
+  [Phase 7](docs/phasen/phase-7-ergebnis.md).
 - **"Temperatur 0 und fester Seed" macht das Sprachmodell nicht reproduzierbar.** Gemessen auf CPU: 29 von 30
   Antworten gleich bei zweiter Anfrage. Auf der RTX 3060 Ti waren 30 von 30 über 20 Durchläufe gleich, aber 2
   von 30 anders als auf der CPU: Wiederholbar sind die Antworten höchstens auf derselben Hardware.
@@ -66,6 +74,12 @@ Dann `http://127.0.0.1:8765` öffnen und zum Beispiel `Halle 2 bis heute Abend l
 Modus gehen genau die aufgezeichneten Sätze (siehe `src/tally/planner/data/`), solange noch keine Kiste bewegt
 wurde.
 
+**Eine Aufgabe für einen Menschen auslösen:** Warten, bis in der Liste "Roboter und Menschen" bei einem
+Roboter "trägt K…" steht, und bei diesem Roboter auf "Ausfall" klicken. Nach wenigen Sekunden erscheint der
+Kasten "Aufgaben für Menschen" mit dem Satz für Mira oder Jonas und den Knöpfen "Angenommen" und "Geht nicht".
+Nach "Angenommen" läuft die simulierte Person los; "Erledigt" geht erst, wenn die Kiste wirklich abgestellt
+ist. Wer nicht selbst klicken will, startet mit `--menschen selbst`.
+
 Mit eigenem Sprachmodell: [Ollama](https://ollama.com) installieren, einmal mit Internet das Modell laden,
 danach läuft alles offline.
 
@@ -87,7 +101,8 @@ uv run tally demo --seed 7
 ```
 
 Räumt Halle 2 ins Lager, ein Roboter fällt unterwegs aus. Ausgegeben werden Karte, Logbuch und
-Zusammenfassung. Gleicher Startwert ergibt denselben Lauf.
+Zusammenfassung. Gleicher Startwert ergibt denselben Lauf. Mit `--seed 0` trägt der ausgefallene Roboter
+gerade eine Kiste: Jonas bekommt die Aufgabe, sie zu holen.
 
 ### Eine Sitzung nachspielen
 
@@ -114,6 +129,7 @@ Ergebnis dokumentiert, auch wo es negativ war.
 | 4 Bildschirm | Karte, Aufgabenliste, Logbuch, Erlaubnis im Browser | [vorab](docs/phasen/phase-4-vorab.md) | [4 bestätigt, 1 zur Hälfte wörtlich verfehlt](docs/phasen/phase-4-ergebnis.md) |
 | 5 Abnahme | Die sechs Punkte des Auftrags, je ein Test | [vorab](docs/phasen/phase-5-vorab.md) | [alle 6 erfüllt](docs/phasen/phase-5-ergebnis.md) |
 | 6 Grafikkarte | Zeit je Ziel für das Sprachmodell auf der RTX 3060 Ti | [vorab](docs/phasen/phase-6-vorab.md) | [2 von 2 bestätigt](docs/phasen/phase-6-ergebnis.md) |
+| 7 Aufgaben für Menschen | Geführte Aufgabe statt Meldung, Antworten am Bildschirm | [vorab](docs/phasen/phase-7-vorab.md) | [8 von 8 bestätigt](docs/phasen/phase-7-ergebnis.md) |
 
 Die Regel für die Kennzahl "Eingriffe durch Menschen" steht in
 [docs/kennzahl-eingriffe.md](docs/kennzahl-eingriffe.md).
@@ -123,6 +139,10 @@ Die Regel für die Kennzahl "Eingriffe durch Menschen" steht in
 ```
 Mensch ──Satz──▶ Sprachmodell ──Plan──▶ Prüfung ──Schritte──▶ Einsatzleiter ──Aufträge──▶ Roboter
                  (lokal, Ollama)        (fester Code)         (fester Code)   ◀──Zustand──
+                                                                   │  ▲
+                                                          Aufgabe  │  │  angenommen · erledigt · geht nicht
+                                                                   ▼  │
+                                                                 Menschen
                                                                    │
                                                                    ▼
                                                     Logbuch · Aufgabenliste · Karte
@@ -133,6 +153,9 @@ Mensch ──Satz──▶ Sprachmodell ──Plan──▶ Prüfung ──Schri
   über Nachrichten und kann nicht in die Simulation hineinschauen.
 - Die **Roboter** sprechen ausschließlich Nachrichten nach VDA 5050. Ein echter Roboter könnte ihren Platz
   einnehmen.
+- **Menschen** kommen in VDA 5050 nicht vor. Sie bekommen Aufgaben und antworten über Tallys eigene Themen
+  (`tally/v1/human/<id>/task` und `…/response`). Wer die Aufgabe bekommt, ist eine feste Regel: der nächste
+  freie Mensch.
 
 | Pfad | Inhalt |
 |---|---|
@@ -140,7 +163,7 @@ Mensch ──Satz──▶ Sprachmodell ──Plan──▶ Prüfung ──Schri
 | `src/tally/world/` | Karte und physische Welt der Simulation |
 | `src/tally/vda5050/` | Nachrichten nach VDA 5050 3.0.0, mit den offiziellen Schemas |
 | `src/tally/sim/` | Simulierte Roboter und Menschen, Ausfälle |
-| `src/tally/dispatch/` | Der Einsatzleiter: Aufgaben, Zuteilung, Ausfallbehandlung, Erlaubnis, Logbuch |
+| `src/tally/dispatch/` | Der Einsatzleiter: Aufgaben, Zuteilung, Ausfallbehandlung, Aufgaben für Menschen, Erlaubnis, Logbuch |
 | `src/tally/planner/` | Übersetzer für Ziele in normaler Sprache, gespeicherte Modell-Antworten |
 | `src/tally/web/` | Leitstand: lokaler Server und der gebaute Bildschirm |
 | `src/tally/audit.py` | Unabhängiger Prüfer: rechnet aus dem Ereignisprotokoll nach |
@@ -155,7 +178,7 @@ Mensch ──Satz──▶ Sprachmodell ──Plan──▶ Prüfung ──Schri
 uv run pytest
 ```
 
-Die Testsuite braucht rund 5,5 Minuten, weil die Abnahmetests je Phase 100 Läufe messen. Kein Test öffnet
+Die Testsuite braucht rund 10 Minuten, weil die Abnahmetests je Phase 100 Läufe messen. Kein Test öffnet
 eine Netzwerkverbindung; der Browser-Test wird übersprungen, wo kein Browser installiert ist.
 
 ```bash
@@ -180,16 +203,19 @@ cd ui && pnpm install && pnpm build
 | Fingerabdruck | Prüfsumme (SHA-256) über Logbuch und Ereignisprotokoll. Gleich heißt: bitgleich derselbe Lauf. |
 | Gespeicherte Antwort (Kassette) | Aufgezeichnete Antwort des Sprachmodells auf genau eine Anfrage. |
 | Meldung | Der Einsatzleiter bittet einen Menschen einzugreifen, weil Roboter allein nicht weiterkommen. |
+| Aufgabe für einen Menschen | Ein bestimmter Mensch bekommt einen Satz, der sagt, wohin er gehen, was er nehmen und wohin er es bringen soll. Er antwortet mit "angenommen", "erledigt" oder "geht nicht". |
 | Erlaubnis | Vor riskanten Schritten fragt der Einsatzleiter; bis zum Ja fährt dafür nichts. |
 
 ## Nächste Schritte nach dem MVP
 
-1. Sprachmodell beim Start des Leitstands vorladen und geladen halten (Kaltstart auf der RTX 3060 Ti: 87 s,
-   danach rund 1 s je Ziel; siehe [Phase 6](docs/phasen/phase-6-ergebnis.md)).
-2. Bergungsaufgaben für Menschen (trifft die 29 nötigen Eingriffe: geführte Aufgabe statt bloßer Meldung).
-3. Blockierter Abholort (die 4 verbleibenden vermeidbaren Eingriffe).
-4. Echter MQTT-Vermittler und ein erster echter oder fremder VDA-5050-Simulator als Gegenstelle.
-5. Funkstörungen zwischen Leitstand und Robotern (das Störmodell liegt in Kortyn bereit).
+1. ~~Bergungsaufgaben für Menschen~~: erledigt in [Phase 7](docs/phasen/phase-7-ergebnis.md).
+2. Bildschirm für Fremde: Namen auf der Karte, verständliche Legende, Sprachmodell beim Start vorladen
+   (Kaltstart auf der RTX 3060 Ti: 87 s), Start mit Doppelklick unter Windows (Phase 8).
+3. Blockierter Abholort: die 4 verbleibenden vermeidbaren Eingriffe (Phase 9).
+4. Echter MQTT-Vermittler und ein fremder VDA-5050-Simulator als Gegenstelle (Phase 10).
+5. Schutz für Menschen auf der Fahrspur: Roboter müssen bremsen oder die Stelle muss gesperrt werden, bevor
+   ein Mensch dorthin geschickt wird (offen seit Phase 7).
+6. Funkstörungen zwischen Leitstand und Robotern (das Störmodell liegt in Kortyn bereit).
 
 ## Verhältnis zu Kortyn
 

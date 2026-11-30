@@ -9,6 +9,8 @@
     POST /api/ziel         {"text": "..."}                         a goal in plain language
     POST /api/erlaubnis    {"id": "E1", "erteilt": true, "wer": "Mira"}
     POST /api/ausfall      {"robot": "atlas-2", "art": "silent"}   demonstration only
+    POST /api/aufgabe      {"task": "T3", "mensch": "m1", "antwort": "angenommen"}
+                           a person's answer to a task: "angenommen", "erledigt" or "geht_nicht"
     POST /api/tempo        {"faktor": 5} and/or {"pausiert": true}
     GET  /...              the built screen (static files)
 """
@@ -83,6 +85,12 @@ def handle(leitstand: Leitstand, method: str, path: str, raw: bytes = b"") -> Re
         if path == "/api/ausfall":
             art = data.get("art", "silent")
             leitstand.ausfall(_text(data, "robot"), art if isinstance(art, str) else "")
+            return _json(200, {"ok": True})
+        if path == "/api/aufgabe":
+            grund = data.get("grund") if isinstance(data.get("grund"), str) else ""
+            leitstand.mensch_antwort(
+                _text(data, "mensch"), _text(data, "task"), _text(data, "antwort"), grund or ""
+            )
             return _json(200, {"ok": True})
         if path == "/api/tempo":
             faktor = data.get("faktor")

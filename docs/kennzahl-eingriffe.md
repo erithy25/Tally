@@ -61,3 +61,22 @@ zählt als "nötig", weil der Mensch ohnehin kommen muss.
 - Die Einstufung "vermeidbar durch Anlage" für den blockierten Abholort ist eine Setzung. Man kann vertreten,
   dass ein Roboter, der in einem Stellplatz stirbt, immer einen Menschen braucht. Dann wären diese Läufe
   "nötig". Die Kennzahlen werden deshalb immer mit der Aufschlüsselung nach Ursache berichtet.
+
+## Nachtrag vom 2026-11-30: geführte Aufgaben für Menschen (Phase 7)
+
+Festgelegt **vor** der ersten Messung mit Aufgaben für Menschen. An den Einstufungen oben ändert sich nichts.
+
+- **Eine geführte Aufgabe bleibt ein Eingriff.** Bekommt ein Mensch statt einer bloßen Meldung eine geführte
+  Aufgabe, zählt der Lauf weiter nach der Ursache, die sie ausgelöst hat. "Ladung auf ausgefallenem Roboter"
+  bleibt also **nötig**, auch wenn der Mensch die Kiste in zwei Minuten ins Lager trägt.
+- **Neu wird zusätzlich berichtet,** was aus einem Eingriff wurde: *geführt* (ein bestimmter Mensch bekam eine
+  Aufgabe mit Anleitung) und *gelöst* (das Ziel der Aufgabe ist laut Simulation erreicht). Das sind
+  Zusatzangaben, keine neue Einstufung.
+- **Zwei neue Ursachen-Schlüssel** für Meldungen an den Leitstand:
+
+| Ursachen-Schlüssel | Bedeutung | Einstufung | Wodurch vermeidbar | Begründung |
+|---|---|---|---|---|
+| `kein_mensch_uebernimmt` | Alle Menschen haben die Aufgabe abgelehnt oder nicht reagiert | **nötig** | – | Der körperliche Zustand (Ladung auf totem Roboter) besteht weiter; es braucht weiterhin einen Menschen. |
+| `bergung_ueberfaellig` | Ein Mensch hat angenommen, aber nicht rechtzeitig "erledigt" gemeldet | **nötig** | – | Wie oben; der Leitstand muss nachsehen. |
+
+Für die Regel je Lauf zählen geführte Aufgaben wie Meldungen mit der Ursache, die sie ausgelöst hat.
