@@ -80,3 +80,14 @@ Festgelegt **vor** der ersten Messung mit Aufgaben für Menschen. An den Einstuf
 | `bergung_ueberfaellig` | Ein Mensch hat angenommen, aber nicht rechtzeitig "erledigt" gemeldet | **nötig** | – | Wie oben; der Leitstand muss nachsehen. |
 
 Für die Regel je Lauf zählen geführte Aufgaben wie Meldungen mit der Ursache, die sie ausgelöst hat.
+
+## Nachtrag vom 2026-11-30: Umlagern durch Menschen (Phase 9)
+
+Festgelegt **vor** der ersten Messung mit Umlagern. An den Einstufungen oben ändert sich nichts.
+
+- **Auch das Umlagern bleibt ein Eingriff.** Trägt ein Mensch eine Kiste aus einem blockierten Abholort in den
+  Nachbar-Stellplatz, zählt der Lauf weiter mit der Ursache `abholort_gesperrt`, also **vermeidbar durch die
+  Anlage**. Die Software macht aus der bloßen Meldung eine geführte, gelöste Aufgabe; vermieden wäre der
+  Eingriff erst mit einer anderen Halle (zum Beispiel einer zweiten Andock-Stelle je Stellplatz).
+- **Kein neuer Ursachen-Schlüssel.** Übernimmt kein Mensch das Umlagern oder wird es nicht fertig, geht die
+  Meldung an den Leitstand mit derselben Ursache `abholort_gesperrt`.
