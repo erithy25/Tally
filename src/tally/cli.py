@@ -68,6 +68,14 @@ def _summary(mission: Mission, end_s: float) -> str:
         f"Umleitungen: {len(dispatcher.logbook.of_kind(EntryKind.UMLEITUNG))}, "
         f"Meldungen an den Menschen: {len(dispatcher.meldungen)}"
     )
+    for aufgabe in dispatcher.aufgaben.values():
+        wer = dispatcher.humans.get(aufgabe.angebote[-1].mensch, {}).get("name") if aufgabe.angebote else None
+        line = f"  Aufgabe für einen Menschen: {aufgabe.task}, {aufgabe.status.value}"
+        if aufgabe.erledigt_t is not None:
+            line += f" durch {wer} nach {aufgabe.erledigt_t - aufgabe.angelegt_t:.0f} s"
+        lines.append(line)
+        if aufgabe.anleitung:
+            lines.append(f"    „{aufgabe.anleitung}“")
     for task in blocked:
         lines.append(f"  blockiert: {task.id} ({task.title}), weil {task.note}")
     return "\n".join(lines)
@@ -127,7 +135,13 @@ def serve_command(args: argparse.Namespace) -> int:
             version = "nicht erreichbar"
         backend = Aufnahme(ollama, kassette_fuer(args.modell), reuse=False) if args.aufnehmen else ollama
         quelle = f"{args.modell} über Ollama {version} unter {args.ollama}"
-    leitstand = Leitstand(args.seed, planer=Planer(backend, args.modell), flotte=args.flotte)
+    leitstand = Leitstand(
+        args.seed,
+        planer=Planer(backend, args.modell),
+        flotte=args.flotte,
+        menschen=args.menschen,
+        bremse=True,
+    )
     print(f"Tally Leitstand: http://{args.host}:{args.port}  (Sprachmodell: {quelle})")
     print(
         "Beenden mit Strg+C. Die Sitzung lässt sich unter /api/sitzung abrufen und mit 'tally replay' nachspielen."
@@ -192,6 +206,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         choices=("standard", "abnahme"),
         default="standard",
         help="standard: 4 Transporter, 1 Kontroll-Roboter; abnahme: 3 Transporter, 2 Kontroll-Roboter",
+    )
+    serve_parser.add_argument(
+        "--menschen",
+        choices=("bildschirm", "selbst"),
+        default="bildschirm",
+        help="wer auf Aufgaben für Menschen antwortet: die Knöpfe am Bildschirm, oder die simulierten Menschen selbst",
     )
     serve_parser.set_defaults(run=serve_command)
     replay_parser = sub.add_parser("replay", help="eine aufgezeichnete Sitzung ohne Wartezeit nachspielen")

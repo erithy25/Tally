@@ -911,6 +911,8 @@ class Dispatcher:
                 f" und {name} der nächste freie Mensch ist ({distance:.0f} m Fußweg; "
                 f"{self._human_name(second)} wäre {second_distance:.0f} m entfernt)"
             )
+        elif aufgabe.angebote:
+            grund += f" und {name} der einzige freie Mensch ist, der noch nicht gefragt wurde ({distance:.0f} m Fußweg)"
         else:
             grund += f" und {name} der einzige freie Mensch ist ({distance:.0f} m Fußweg)"
         versuch = len(aufgabe.angebote) + 1

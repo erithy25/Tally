@@ -35,8 +35,17 @@ def test_demo_with_a_chosen_breakdown_and_without_any(capsys):
         "Geplanter Ausfall (der Einsatzleiter weiß davon nichts): atlas-2 bei 60.0 s, mit Fehlermeldung"
         in out
     )
-    assert "blockiert: T4 (K4 von H2-B nach Lager), weil K4 auf dem ausgefallenen Atlas 2" in out
-    assert "Aufgaben: 8 erledigt, 1 blockiert, 0 offen (von 9)" in out
+    # since phase 7 the crate on the dead robot is a guided task for a person, not a bare report
+    assert (
+        "Aufgabe an Mensch: T4 (K4 von H2-B nach Lager) geht an Mira: „Mira: Geh zum Fahrweg bei H1-A," in out
+    )
+    assert (
+        "nimm K4 von Atlas 2, bring sie nach L-A (Lager).“, weil K4 auf dem ausgefallenen Atlas 2 liegt"
+        in out
+    )
+    assert "Aufgaben: 9 erledigt, 0 blockiert, 0 offen (von 9)" in out
+    assert "Kisten im Lager (tatsächlich, laut Simulation): 8 von 8" in out
+    assert "Aufgabe für einen Menschen: T4, erledigt durch Mira nach 170 s" in out
     assert main(["demo", "--kein-ausfall", "--dauer", "100"]) == 0
     out = capsys.readouterr().out
     assert "Geplanter Ausfall" not in out

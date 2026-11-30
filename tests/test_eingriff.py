@@ -16,7 +16,13 @@ from tally.dispatch.eingriff import (
 def test_every_cause_key_is_classified_and_only_load_on_a_dead_robot_is_necessary():
     assert set(REGEL) == set(Ursache)
     necessary = [key for key, rating in REGEL.items() if rating.einstufung is Einstufung.NOETIG]
-    assert necessary == [Ursache.LADUNG_AUF_AUSGEFALLENEM_ROBOTER]
+    # the two keys added with phase 7 (addendum of docs/kennzahl-eingriffe.md) describe the same physical
+    # state: the load still lies on the dead robot, and no person has fetched it
+    assert necessary == [
+        Ursache.LADUNG_AUF_AUSGEFALLENEM_ROBOTER,
+        Ursache.KEIN_MENSCH_UEBERNIMMT,
+        Ursache.BERGUNG_UEBERFAELLIG,
+    ]
     for key, rating in REGEL.items():
         assert (rating.wodurch is None) == (rating.einstufung is Einstufung.NOETIG), key
     assert bewerte("keine_faehigkeit").wodurch is Vermeidbar.TESTAUFBAU

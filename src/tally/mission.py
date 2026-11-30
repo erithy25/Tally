@@ -6,9 +6,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from tally.dispatch.dispatcher import Dispatcher, Goal
-from tally.scenario import DEFAULT_FLEET, Scenario, build_scenario
+from tally.scenario import DEFAULT_FLEET, DEFAULT_PEOPLE, Scenario, build_scenario
 from tally.sim.failures import Failure, random_failure
-from tally.sim.human import Verhalten
+from tally.sim.human import HumanSpec, Verhalten
 from tally.sim.robot import RobotSpec
 from tally.world.sites import basis_alpha
 
@@ -46,6 +46,7 @@ def build_mission(
     fleet: Sequence[RobotSpec] = DEFAULT_FLEET,
     human_tasks: bool = True,
     verhalten: Verhalten = Verhalten.SELBST,
+    people: Sequence[HumanSpec] | None = None,
     accept_timeout_s: float = 120.0,
     done_timeout_s: float = 900.0,
 ) -> Mission:
@@ -70,6 +71,7 @@ def build_mission(
         last_will=last_will,
         start=False,
         verhalten=verhalten,
+        people=DEFAULT_PEOPLE if people is None else people,
     )
     dispatcher = Dispatcher(
         scene.sim,

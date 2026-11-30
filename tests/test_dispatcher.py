@@ -154,7 +154,9 @@ def test_with_single_access_bays_a_robot_cut_off_from_its_own_spot_parks_on_a_sp
 
 
 def test_load_on_a_broken_down_robot_is_reported_to_a_person_not_reassigned():
-    mission = _mission(Failure("atlas-2", 60.0, FailureKind.FATAL))
+    """The behaviour of the MVP. Since phase 7 a person gets a guided task instead (see
+    test_menschen_aufgaben.py); the bare report remains for sites where people are given no tasks."""
+    mission = _mission(Failure("atlas-2", 60.0, FailureKind.FATAL), human_tasks=False)
     mission.run_until_done()
     dispatcher = mission.dispatcher
     assert mission.scene.world.items["K4"] == "@atlas-2"
