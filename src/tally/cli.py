@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from tally import timebase
 from tally.dispatch.logbook import EntryKind
@@ -102,6 +103,60 @@ def demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def serve_command(args: argparse.Namespace) -> int:
+    from tally.experiments.phase3 import kassette_fuer
+    from tally.planner.modell import Aufnahme, Backend, ModellFehler, OllamaBackend, Wiedergabe
+    from tally.planner.planer import Planer
+    from tally.web.leitstand import Leitstand
+    from tally.web.server import serve
+
+    backend: Backend
+    if args.wiedergabe:
+        backend = Wiedergabe(kassette_fuer(args.modell))
+        quelle = f"gespeicherte Antworten von {args.modell} (kein Sprachmodell nötig)"
+    else:
+        ollama = OllamaBackend(args.ollama)
+        try:
+            version = ollama.version()
+        except ModellFehler as exc:
+            print(f"Hinweis: {exc}", file=sys.stderr)
+            print(
+                "Der Leitstand startet trotzdem; Ziele in normaler Sprache gehen erst, wenn Ollama läuft.",
+                file=sys.stderr,
+            )
+            version = "nicht erreichbar"
+        backend = Aufnahme(ollama, kassette_fuer(args.modell), reuse=False) if args.aufnehmen else ollama
+        quelle = f"{args.modell} über Ollama {version} unter {args.ollama}"
+    leitstand = Leitstand(args.seed, planer=Planer(backend, args.modell), flotte=args.flotte)
+    print(f"Tally Leitstand: http://{args.host}:{args.port}  (Sprachmodell: {quelle})")
+    print(
+        "Beenden mit Strg+C. Die Sitzung lässt sich unter /api/sitzung abrufen und mit 'tally replay' nachspielen."
+    )
+    serve(leitstand, args.port, args.host)
+    return 0
+
+
+def replay_command(args: argparse.Namespace) -> int:
+    import json
+
+    from tally.web.leitstand import EingabeFehler, spiele_nach
+
+    try:
+        sitzung = json.loads(args.datei.read_text(encoding="utf-8"))
+        leitstand = spiele_nach(sitzung)
+    except (OSError, json.JSONDecodeError, EingabeFehler, KeyError) as exc:
+        print(f"Die Sitzung konnte nicht nachgespielt werden: {exc}", file=sys.stderr)
+        return 2
+    print(leitstand.mission.dispatcher.logbook.text())
+    print()
+    nachgespielt = leitstand.fingerabdruck()
+    gleich = nachgespielt == sitzung.get("fingerabdruck")
+    print(f"Fingerabdruck der Aufzeichnung: {sitzung.get('fingerabdruck')}")
+    print(f"Fingerabdruck nachgespielt:     {nachgespielt}")
+    print("Ergebnis: identisch." if gleich else "Ergebnis: WEICHT AB.")
+    return 0 if gleich else 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="tally", description="Tally: Offline-Einsatzleiter, in Simulation.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -116,6 +171,32 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Ausfall selbst festlegen statt auswürfeln, z. B. atlas-2@60 oder mule-1@90:fatal (mehrfach möglich)",
     )  # fmt: skip
     demo_parser.set_defaults(run=demo)
+    serve_parser = sub.add_parser("serve", help="den Leitstand im Browser starten (Karte, Aufgaben, Logbuch)")
+    serve_parser.add_argument("--port", type=int, default=8765)
+    serve_parser.add_argument(
+        "--host", default="127.0.0.1", help="nur ändern, wenn andere Rechner zugreifen sollen"
+    )
+    serve_parser.add_argument("--seed", type=int, default=0, help="Startwert der Simulation")
+    serve_parser.add_argument(
+        "--modell", default="qwen3:8b", help="Sprachmodell in Ollama (für den Jetson: qwen3:4b)"
+    )
+    serve_parser.add_argument("--ollama", default="http://127.0.0.1:11434", help="Adresse des lokalen Ollama")
+    serve_parser.add_argument(
+        "--wiedergabe", action="store_true", help="kein Modell fragen, nur gespeicherte Antworten abspielen"
+    )
+    serve_parser.add_argument(
+        "--aufnehmen", action="store_true", help="Antworten des Modells zusätzlich speichern"
+    )
+    serve_parser.add_argument(
+        "--flotte",
+        choices=("standard", "abnahme"),
+        default="standard",
+        help="standard: 4 Transporter, 1 Kontroll-Roboter; abnahme: 3 Transporter, 2 Kontroll-Roboter",
+    )
+    serve_parser.set_defaults(run=serve_command)
+    replay_parser = sub.add_parser("replay", help="eine aufgezeichnete Sitzung ohne Wartezeit nachspielen")
+    replay_parser.add_argument("datei", type=Path, help="Datei mit dem Inhalt von /api/sitzung")
+    replay_parser.set_defaults(run=replay_command)
     args = parser.parse_args(argv)
     result: int = args.run(args)
     return result

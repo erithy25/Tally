@@ -1,0 +1,539 @@
+:root {
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --line: #d9dde3;
+  --text: #1c2430;
+  --muted: #5f6b7a;
+  --accent: #1f5fbf;
+  --ok: #1e8a4c;
+  --warn: #b7791f;
+  --bad: #c0392b;
+  --park: #4a78c2;
+  --idle: #7b8794;
+  --human: #7b3fa0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  color: var(--text);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+.laden {
+  padding: 2rem;
+  color: var(--muted);
+}
+
+.seite {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.kopf {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.kopf h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+}
+
+.untertitel {
+  color: var(--muted);
+}
+
+.uhr {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.tempo {
+  display: inline-flex;
+}
+
+button {
+  font: inherit;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tempo button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+
+.tempo button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.tempo button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.tempo button.aktiv {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.banner {
+  margin: 0;
+  padding: 0.4rem 1rem;
+  background: #fdecea;
+  color: var(--bad);
+}
+
+.fehler {
+  color: var(--bad);
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.links,
+.rechts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  overflow: auto;
+}
+
+.karte-box {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.75rem;
+}
+
+.karte-box h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.zahl {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* ---- map ---- */
+.karte {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.edge {
+  stroke: #c5cbd3;
+  stroke-width: 0.18;
+}
+
+.edge-human {
+  stroke: #e9e2f0;
+  stroke-width: 0.14;
+  stroke-dasharray: 0.5 0.7;
+}
+
+.ring {
+  fill: #9aa4b1;
+}
+
+.walk {
+  fill: #ddd2e8;
+}
+
+.blocked path {
+  stroke: var(--bad);
+  stroke-width: 0.55;
+  stroke-linecap: round;
+}
+
+.bay rect {
+  fill: #eef2f7;
+  stroke: #9aa4b1;
+  stroke-width: 0.2;
+}
+
+.bay-park rect {
+  fill: #f7f7f7;
+  stroke-dasharray: 0.7 0.5;
+}
+
+.bay-blocked rect {
+  stroke: var(--bad);
+  stroke-width: 0.4;
+}
+
+.bay-label,
+.bay-crates,
+.human text,
+.robot text {
+  text-anchor: middle;
+  font-size: 1.7px;
+  fill: var(--muted);
+}
+
+.bay-label {
+  font-size: 1.9px;
+  fill: var(--text);
+}
+
+.bay-crates rect {
+  fill: #f2c94c;
+  stroke: #7a5b00;
+  stroke-width: 0.12;
+}
+
+.zones text {
+  text-anchor: middle;
+  font-size: 2.3px;
+  font-weight: 600;
+  fill: #8a94a3;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.robot,
+.human {
+  transition: transform 500ms linear;
+}
+
+.robot circle {
+  stroke: #fff;
+  stroke-width: 0.3;
+}
+
+.robot text {
+  fill: #fff;
+  font-size: 1.6px;
+  font-weight: 700;
+}
+
+.robot-arbeitet circle {
+  fill: var(--ok);
+}
+
+.robot-wartet circle {
+  fill: var(--warn);
+}
+
+.robot-frei circle,
+.robot-unbekannt circle {
+  fill: var(--idle);
+}
+
+.robot-parkt circle {
+  fill: var(--park);
+}
+
+.robot-ausgefallen circle {
+  fill: var(--bad);
+}
+
+.robot .load {
+  fill: #f2c94c;
+  stroke: #7a5b00;
+  stroke-width: 0.15;
+}
+
+.human path {
+  fill: var(--human);
+  stroke: #fff;
+  stroke-width: 0.25;
+}
+
+.legende {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.punkt {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  margin: 0 0.25em 0 0.6em;
+  background: var(--idle);
+}
+
+.punkt:first-child {
+  margin-left: 0;
+}
+
+.punkt-arbeitet {
+  background: var(--ok);
+}
+
+.punkt-wartet {
+  background: var(--warn);
+}
+
+.punkt-parkt {
+  background: var(--park);
+}
+
+.punkt-ausgefallen {
+  background: var(--bad);
+}
+
+.punkt-mensch {
+  background: var(--human);
+}
+
+/* ---- fleet list ---- */
+.flotte ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.flotte li {
+  display: grid;
+  grid-template-columns: 1.2em 5.5em 1fr auto;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0;
+  border-top: 1px solid #eef0f3;
+}
+
+.flotte li:first-child {
+  border-top: none;
+}
+
+.flotte .punkt {
+  margin: 0;
+}
+
+.flotte .name {
+  font-weight: 600;
+}
+
+.flotte .tun {
+  color: var(--muted);
+}
+
+.flotte button {
+  padding: 0.1rem 0.5rem;
+  font-size: 0.85rem;
+  color: var(--bad);
+}
+
+/* ---- goal ---- */
+.ziel form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ziel input {
+  flex: 1;
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.ziel input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.ziel button {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.planung {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+}
+
+.planung-arbeitet {
+  color: var(--accent);
+}
+
+.planung-fehler,
+.planung-rueckfrage {
+  color: var(--bad);
+}
+
+/* ---- permission ---- */
+.erlaubnis {
+  border-color: var(--warn);
+  background: #fffaf0;
+}
+
+.anfrage p {
+  margin: 0 0 0.3rem;
+}
+
+.anfrage .grund {
+  color: var(--muted);
+}
+
+.knoepfe {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.knoepfe .ja {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+
+.knoepfe .nein {
+  color: var(--bad);
+}
+
+/* ---- tasks ---- */
+.aufgaben table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.aufgaben th,
+.aufgaben td {
+  text-align: left;
+  padding: 0.25rem 0.4rem;
+  border-top: 1px solid #eef0f3;
+}
+
+.aufgaben th {
+  color: var(--muted);
+  font-weight: 500;
+  border-top: none;
+}
+
+.stand {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  background: #eef0f3;
+  white-space: nowrap;
+}
+
+.stand-zugeteilt {
+  background: #e3f4ea;
+  color: var(--ok);
+}
+
+.stand-erledigt {
+  background: #eef0f3;
+  color: var(--muted);
+}
+
+.stand-blockiert,
+.stand-abgelehnt {
+  background: #fdecea;
+  color: var(--bad);
+}
+
+.stand-wartet-auf-Erlaubnis {
+  background: #fff3d6;
+  color: var(--warn);
+}
+
+/* ---- logbook ---- */
+.logbuch {
+  flex: 1;
+  min-height: 12rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.logbuch .filter {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--muted);
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.logbuch ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  flex: 1;
+}
+
+.eintrag {
+  display: grid;
+  grid-template-columns: 4.6em 7.2em 1fr;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+  border-top: 1px solid #eef0f3;
+  line-height: 1.35;
+}
+
+.eintrag .zeit {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.eintrag .art {
+  font-weight: 600;
+}
+
+.eintrag-Beobachtung .art,
+.eintrag-Beobachtung .satz {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.art-Ausfall,
+.art-Sperrung,
+.art-Meldung,
+.art-Rückfrage {
+  color: var(--bad);
+}
+
+.art-Neuvergabe,
+.art-Umleitung,
+.art-Anfrage {
+  color: var(--warn);
+}
+
+.art-Zuteilung,
+.art-Ziel {
+  color: var(--accent);
+}
