@@ -91,6 +91,11 @@ class Leitstand:
         self.pausiert = False
         self.bremse = bremse
         self.hinweis = ""  # a short note for the screen (why the tempo changed)
+        # Loading the language model at start (phase 8). "bereit" unless somebody starts loading.
+        self._laden: dict[str, Any] = {"status": "bereit", "meldung": "", "erwartet_s": 0.0}
+        self._laden_seit: float | None = None
+        self._laden_uhr: Callable[[], float] = time.monotonic
+        self._lade_thread: threading.Thread | None = None
         self._neues_angebot = False
         self.mission.dispatcher.logbook.listen(self._beobachte)
         self.eingaben: list[dict[str, Any]] = []
@@ -149,6 +154,8 @@ class Leitstand:
         self._stop.set()
         if self._thread is not None:
             self._thread.join(timeout=5.0)
+        if self._lade_thread is not None:
+            self._lade_thread.join(timeout=1.0)
         for thread in self._planer_threads:
             thread.join(timeout=5.0)
 
@@ -161,6 +168,85 @@ class Leitstand:
                 self.hinweis = ""
             if pausiert is not None:
                 self.pausiert = bool(pausiert)
+
+    # ------------------------------------------------------------------ loading the language model
+    def lade_modell_einmal(
+        self,
+        lader: Callable[[], object],
+        *,
+        erwartet_s: float = 90.0,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> bool:
+        """One attempt to load the language model (``lader`` returns when it is in memory, or raises
+        :class:`ModellFehler`). While it runs the screen shows a loading bar; goals are not accepted.
+        ``True`` if the model is ready afterwards."""
+        with self.lock:
+            if self._laden["status"] != "laedt":
+                self._laden_seit = clock()
+            self._laden_uhr = clock
+            self._laden = {
+                "status": "laedt",
+                "meldung": self._laden["meldung"] if self._laden["status"] == "fehler" else "",
+                "erwartet_s": float(erwartet_s),
+            }
+        try:
+            lader()
+        except ModellFehler as exc:
+            with self.lock:
+                self._laden = {
+                    "status": "fehler",
+                    "meldung": _lade_hilfe(
+                        exc, self.planer.modell if self.planer is not None else "qwen3:8b"
+                    ),
+                    "erwartet_s": float(erwartet_s),
+                }
+            return False
+        with self.lock:
+            dauer = clock() - self._laden_seit if self._laden_seit is not None else 0.0
+            self._laden = {
+                "status": "bereit",
+                "meldung": "",
+                "erwartet_s": float(erwartet_s),
+                "dauer_s": dauer,
+            }
+            self._laden_seit = None
+        return True
+
+    def lade_modell(
+        self, lader: Callable[[], object], *, erwartet_s: float = 90.0, pause_s: float = 5.0
+    ) -> None:
+        """Load the language model in the background, trying again every ``pause_s`` until it works (Ollama
+        may be started later, the model may be pulled later)."""
+        if self._lade_thread is not None:
+            return
+        with self.lock:
+            self._laden_seit = time.monotonic()
+            self._laden = {"status": "laedt", "meldung": "", "erwartet_s": float(erwartet_s)}
+
+        def loop() -> None:
+            while not self._stop.is_set():
+                if self.lade_modell_einmal(lader, erwartet_s=erwartet_s):
+                    return
+                self._stop.wait(pause_s)
+
+        self._lade_thread = threading.Thread(target=loop, name="tally-modell-laden", daemon=True)
+        self._lade_thread.start()
+
+    def modell_laden(self) -> dict[str, Any]:
+        """What the screen shows about loading: state, seconds so far, and the estimated share done.
+
+        Ollama reports no progress while it loads a model, so the share is an estimate from the time passed
+        (never more than 95 % before the model is really there)."""
+        with self.lock:
+            stand = dict(self._laden)
+            seit = self._laden_uhr() - self._laden_seit if self._laden_seit is not None else 0.0
+        erwartet = float(stand.get("erwartet_s") or 0.0)
+        stand["seit_s"] = round(max(0.0, seit), 1)
+        if stand["status"] == "bereit":
+            stand["anteil"] = 1.0
+        else:
+            stand["anteil"] = round(min(0.95, seit / erwartet), 3) if erwartet > 0 else 0.0
+        return stand
 
     # ------------------------------------------------------------------ goals in plain language
     def ziel_anfragen(self, text: str) -> int:
@@ -246,6 +332,12 @@ class Leitstand:
         """Live: note the goal, ask the model in the background, apply its answer when it arrives."""
         if self.planer is None:
             raise EingabeFehler("Es ist kein Sprachmodell eingerichtet.")
+        with self.lock:
+            laden = self._laden["status"]
+        if laden == "laedt":
+            raise EingabeFehler("Das Sprachmodell wird noch geladen. Bitte einen Moment warten.")
+        if laden == "fehler":
+            raise EingabeFehler(str(self._laden["meldung"]))
         planer = self.planer
         nummer = self.ziel_anfragen(text)
         text = text.strip()
@@ -343,6 +435,7 @@ class Leitstand:
             snapshot["seed"] = self.seed
             snapshot["menschen"] = self.menschen
             snapshot["hinweis"] = self.hinweis
+            snapshot["modellLaden"] = self.modell_laden()
             return snapshot
 
     def karte(self) -> dict[str, Any]:
@@ -406,6 +499,24 @@ def spiele_nach(sitzung: dict[str, Any]) -> Leitstand:
             raise EingabeFehler(f"unbekannte Eingabe {art!r} in der Sitzung")
     leitstand.vor(float(sitzung["ende_t"]))
     return leitstand
+
+
+def _lade_hilfe(exc: ModellFehler, modell: str) -> str:
+    """Why the language model is not there, and what to do about it, in one sentence for the screen."""
+    text = str(exc)
+    if "nicht erreichbar" in text:
+        return (
+            "Das Sprachmodell ist nicht erreichbar: Ollama läuft nicht. Bitte Ollama starten; "
+            "Tally versucht es alle paar Sekunden erneut."
+        )
+    if "not found" in text or "nicht gefunden" in text:
+        return (
+            f"Das Sprachmodell {modell} ist auf diesem Rechner noch nicht vorhanden. Bitte einmal mit "
+            f"Internet „ollama pull {modell}“ ausführen; Tally versucht es alle paar Sekunden erneut."
+        )
+    return (
+        f"Das Sprachmodell konnte nicht geladen werden ({text}). Tally versucht es alle paar Sekunden erneut."
+    )
 
 
 def kassetten_planer(modell: str, kassette: Kassette) -> Planer:

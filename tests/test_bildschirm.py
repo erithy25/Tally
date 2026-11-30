@@ -1,4 +1,4 @@
-"""Phase 4, H4.1 and H4.2, and phase 7, H7.7: the screen in a real (headless) browser.
+"""Phase 4 (H4.1, H4.2), phase 7 (H7.7) and phase 8 (H8.1 to H8.4): the screen in a real (headless) browser.
 
 Needs Node with Playwright and a browser. Where they are missing the test is skipped, not passed.
 """
@@ -38,12 +38,16 @@ def test_h4_1_and_h4_2_the_screen_shows_everything_and_calls_no_other_address():
     assert (result["robots"], result["humans"], result["tasks"]) == (5, 2, 9)
     assert result["steps"] == [
         "map shows 5 robots and 2 people",
+        "every person carries a name; hovering a robot shows its full name and what it does",
+        "the legend is at least 15 px and explains every sign on the map",
         "goal typed in plain language became 9 tasks, logged with a reason",
         "triggered breakdown appears in the logbook with a reason and on the map",
         "permission request appeared and disappeared after 'Erlauben'",
         "a crate on a broken-down robot became a guided task for a named person",
         "'Geht nicht' passed the task on to the other person",
         "'Angenommen' and 'Erledigt' finished the task; the reason is in the logbook",
+        "the basic view shows no technical words; 'Alles' shows every entry",
+        "the model was loaded at start with a loading bar; the first goal did not wait",
         "no request left the machine",
     ]
     assert result["foreignRequests"] == []
@@ -53,3 +57,20 @@ def test_h4_1_and_h4_2_the_screen_shows_everything_and_calls_no_other_address():
     assert ", nimm K" in result["anleitung"]
     assert result["tempoNachAngebot"] == "1×"
     assert "der einzige freie Mensch ist, der noch nicht gefragt wurde" in result["logbuchMensch"]
+    # phase 8, H8.1 to H8.4
+    assert result["namen"] == ["Mira", "Jonas"]
+    assert [tipp.split(" | ")[0] for tipp in result["tipps"]] == [
+        "Atlas 1",
+        "Atlas 2",
+        "Mule 1",
+        "Mule 2",
+        "Scout 1",
+    ]
+    assert result["legende"]["px"] >= 15.0
+    assert len(result["legende"]["eintraege"]) == 12
+    assert result["fachwoerterMitAufgabe"] == []
+    assert result["fachwoerterAmEnde"] == []
+    assert result["logbuch"]["wichtig"] < result["logbuch"]["alles"]
+    assert "(geschätzt)" in result["ladetext"]
+    assert result["ersteAntwortMs"] <= 3000
+    assert result["ollama"] == {"laden": 1, "fragen": 1, "ladenVorFrage": True}

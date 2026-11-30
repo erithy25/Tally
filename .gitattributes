@@ -1,0 +1,2 @@
+# Windows start file: must keep Windows line endings whatever the checkout settings are
+*.bat text eol=crlf

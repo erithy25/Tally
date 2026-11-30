@@ -16,13 +16,13 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
           },
     );
   } catch {
-    throw new ApiError("Der Einsatzleiter ist nicht erreichbar.");
+    throw new ApiError("Tally ist nicht erreichbar.");
   }
   let data: unknown;
   try {
     data = await response.json();
   } catch {
-    throw new ApiError(`Unerwartete Antwort des Einsatzleiters (${response.status}).`);
+    throw new ApiError(`Unerwartete Antwort von Tally (${response.status}).`);
   }
   if (!response.ok) {
     const message =

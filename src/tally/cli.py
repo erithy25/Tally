@@ -119,11 +119,13 @@ def serve_command(args: argparse.Namespace) -> int:
     from tally.web.server import serve
 
     backend: Backend
+    ollama: OllamaBackend | None = None
     if args.wiedergabe:
         backend = Wiedergabe(kassette_fuer(args.modell))
         quelle = f"gespeicherte Antworten von {args.modell} (kein Sprachmodell nötig)"
     else:
-        ollama = OllamaBackend(args.ollama)
+        # keep_alive -1: Ollama keeps the model in memory instead of dropping it after five idle minutes
+        ollama = OllamaBackend(args.ollama, keep_alive=-1)
         try:
             version = ollama.version()
         except ModellFehler as exc:
@@ -142,12 +144,26 @@ def serve_command(args: argparse.Namespace) -> int:
         menschen=args.menschen,
         bremse=True,
     )
-    print(f"Tally Leitstand: http://{args.host}:{args.port}  (Sprachmodell: {quelle})")
+    adresse = f"http://{args.host}:{args.port}"
+    print(f"Tally Leitstand: {adresse}  (Sprachmodell: {quelle})")
     print(
         "Beenden mit Strg+C. Die Sitzung lässt sich unter /api/sitzung abrufen und mit 'tally replay' nachspielen."
     )
-    serve(leitstand, args.port, args.host)
+    if ollama is not None:
+        # Load the model now, so the first goal does not wait for it (cold start on the RTX 3060 Ti: 87 s).
+        loader = ollama
+        leitstand.lade_modell(lambda: loader.lade(args.modell), erwartet_s=args.ladezeit)
+    serve(
+        leitstand, args.port, args.host, on_ready=(lambda: oeffne_browser(adresse)) if args.oeffnen else None
+    )
     return 0
+
+
+def oeffne_browser(adresse: str) -> bool:
+    """Open the control room in the default browser of this machine."""
+    import webbrowser
+
+    return webbrowser.open(adresse)
 
 
 def replay_command(args: argparse.Namespace) -> int:
@@ -206,6 +222,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         choices=("standard", "abnahme"),
         default="standard",
         help="standard: 4 Transporter, 1 Kontroll-Roboter; abnahme: 3 Transporter, 2 Kontroll-Roboter",
+    )
+    serve_parser.add_argument(
+        "--oeffnen", action="store_true", help="den Leitstand nach dem Start im Browser öffnen"
+    )
+    serve_parser.add_argument(
+        "--ladezeit",
+        type=float,
+        default=90.0,
+        help="erwartete Ladezeit des Sprachmodells in Sekunden (nur für den Ladebalken; gemessen: 87 s kalt)",
     )
     serve_parser.add_argument(
         "--menschen",

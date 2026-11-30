@@ -43,10 +43,13 @@ statt bloßer Meldungen.** Alles ist reine Simulation; es gibt keine Anbindung a
   Reproduzierbar ist Tally nur über gespeicherte Antworten. Tests, Virtual-Time-Modus und aufgezeichnete
   Sitzungen nutzen ausschließlich diese.
 - **Tempo des Sprachmodells:** auf der RTX 3060 Ti im Median 1,06 s je Ziel (95. Perzentil 1,81 s), auf 4
-  CPU-Kernen rund 18 s. Der Kaltstart auf der Grafikkarte dauerte 87 s; das Modell wird beim Start noch nicht
-  vorgeladen. Auf einem Jetson ist nichts gemessen.
-- **Unter Linux entwickelt.** Unter Windows ist nur die Messung aus Phase 6 belegt, Leitstand und Testsuite
-  dort nicht. Der Jetson ist ungetestet.
+  CPU-Kernen rund 18 s. Der Kaltstart auf der Grafikkarte dauerte 87 s. Seit Phase 8 lädt der Leitstand das
+  Modell beim Start und zeigt dabei einen Ladebalken; geprüft ist das nur gegen ein nachgebautes Ollama, nicht
+  auf der Grafikkarte. Auf einem Jetson ist nichts gemessen.
+- **Unter Linux entwickelt.** Unter Windows ist nur die Messung aus Phase 6 belegt. `Tally starten.bat`,
+  Leitstand und Testsuite sind dort nicht gelaufen. Der Jetson ist ungetestet.
+- **Ob ein Fremder den Bildschirm versteht, ist offen.** Phase 8 hat Namen, Legende und Alltagswörter
+  gebracht; der Test mit einer Person ohne Vorwissen (2 Minuten, 5 Fragen) steht noch aus.
 - **Angelehnt an VDA 5050 Version 3.0.0, nicht konform oder zertifiziert.** Die Nachrichten bestehen die
   offiziellen Schemas; ein echter MQTT-Vermittler, die Selbstauskunft der Roboter und die stufenweise
   Freigabe fehlen.
@@ -56,7 +59,13 @@ statt bloßer Meldungen.** Alles ist reine Simulation; es gibt keine Anbindung a
 
 ## Ausprobieren
 
-Voraussetzung: [uv](https://docs.astral.sh/uv/). Es installiert Python 3.12 und alle Pakete selbst.
+**Unter Windows:** Doppelklick auf `Tally starten.bat`. Die Datei richtet alles ein, startet den Leitstand und
+öffnet den Browser. Voraussetzung ist [uv](https://docs.astral.sh/uv/); fehlt es, sagt die Datei das. Ohne
+Ollama startet sie mit gespeicherten Antworten. (Unter Windows noch nicht ausgeführt, siehe
+[Phase 8](docs/phasen/phase-8-ergebnis.md).)
+
+**Von Hand, auf jedem System.** Voraussetzung: [uv](https://docs.astral.sh/uv/). Es installiert Python 3.12
+und alle Pakete selbst.
 
 ```bash
 uv sync
@@ -91,8 +100,9 @@ ollama pull qwen3:8b
 uv run tally serve
 ```
 
-Für kleine Rechner wie einen Jetson: `--modell qwen3:4b`. Die Flotte der Abnahme (zwei Kontroll-Roboter)
-bekommst du mit `--flotte abnahme`.
+Das Sprachmodell wird sofort beim Start geladen und bleibt geladen; solange zeigt der Bildschirm einen
+Ladebalken. Mit `--oeffnen` öffnet sich der Browser von selbst. Für kleine Rechner wie einen Jetson:
+`--modell qwen3:4b`. Die Flotte der Abnahme (zwei Kontroll-Roboter) bekommst du mit `--flotte abnahme`.
 
 ### Demo im Terminal
 
@@ -130,6 +140,7 @@ Ergebnis dokumentiert, auch wo es negativ war.
 | 5 Abnahme | Die sechs Punkte des Auftrags, je ein Test | [vorab](docs/phasen/phase-5-vorab.md) | [alle 6 erfüllt](docs/phasen/phase-5-ergebnis.md) |
 | 6 Grafikkarte | Zeit je Ziel für das Sprachmodell auf der RTX 3060 Ti | [vorab](docs/phasen/phase-6-vorab.md) | [2 von 2 bestätigt](docs/phasen/phase-6-ergebnis.md) |
 | 7 Aufgaben für Menschen | Geführte Aufgabe statt Meldung, Antworten am Bildschirm | [vorab](docs/phasen/phase-7-vorab.md) | [8 von 8 bestätigt](docs/phasen/phase-7-ergebnis.md) |
+| 8 Bildschirm für Fremde | Namen auf der Karte, Legende, Modell vorladen, Start mit Doppelklick | [vorab](docs/phasen/phase-8-vorab.md) | [7 bestätigt, 1 offen (Test mit einer Person)](docs/phasen/phase-8-ergebnis.md) |
 
 Die Regel für die Kennzahl "Eingriffe durch Menschen" steht in
 [docs/kennzahl-eingriffe.md](docs/kennzahl-eingriffe.md).
@@ -209,8 +220,8 @@ cd ui && pnpm install && pnpm build
 ## Nächste Schritte nach dem MVP
 
 1. ~~Bergungsaufgaben für Menschen~~: erledigt in [Phase 7](docs/phasen/phase-7-ergebnis.md).
-2. Bildschirm für Fremde: Namen auf der Karte, verständliche Legende, Sprachmodell beim Start vorladen
-   (Kaltstart auf der RTX 3060 Ti: 87 s), Start mit Doppelklick unter Windows (Phase 8).
+2. ~~Bildschirm für Fremde~~: umgesetzt in [Phase 8](docs/phasen/phase-8-ergebnis.md). Offen: der
+   2-Minuten-Test mit einer Person ohne Vorwissen, der Start unter Windows und das Vorladen auf der RTX 3060 Ti.
 3. Blockierter Abholort: die 4 verbleibenden vermeidbaren Eingriffe (Phase 9).
 4. Echter MQTT-Vermittler und ein fremder VDA-5050-Simulator als Gegenstelle (Phase 10).
 5. Schutz für Menschen auf der Fahrspur: Roboter müssen bremsen oder die Stelle muss gesperrt werden, bevor
