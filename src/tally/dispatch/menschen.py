@@ -45,9 +45,15 @@ class Angebot:
         }
 
 
+BERGUNG = "bergung"  # fetch a crate from a broken-down robot and carry it to its destination
+UMLAGERN = "umlagern"  # carry a crate out of a blocked pick-up bay into the bay next to it (phase 9)
+
+
 @dataclass
 class MenschAufgabe:
-    """A recovery: a crate lies on a broken-down robot and a person is to carry it to its destination."""
+    """A task for a person. Either a recovery (a crate lies on a broken-down robot and is carried to its
+    destination), or a relocation (a crate stands in a bay a dead robot blocks and is carried to a
+    neighbouring bay, where a robot can fetch it)."""
 
     task: str
     ursache: str  # cause key of the intervention (docs/kennzahl-eingriffe.md)
@@ -60,6 +66,7 @@ class MenschAufgabe:
     ziel: str  # bay the crate is to be put down in
     ziel_zone: str
     angelegt_t: float
+    art: str = BERGUNG
     status: AufgabeStatus = AufgabeStatus.SUCHT
     mensch: str | None = None  # who is asked or working right now
     anleitung: str = ""  # the sentence for that person
@@ -75,6 +82,7 @@ class MenschAufgabe:
     def to_dict(self) -> dict[str, Any]:
         return {
             "task": self.task,
+            "art": self.art,
             "ursache": self.ursache,
             "kiste": self.kiste,
             "roboter": self.roboter,

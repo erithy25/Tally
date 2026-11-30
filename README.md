@@ -33,6 +33,10 @@ statt bloßer Meldungen.** Alles ist reine Simulation; es gibt keine Anbindung a
   freie Mensch bekommt einen Satz wie "Mira: Geh zum Fahrweg bei H1-A, nimm K4 von Atlas 2, bring sie nach
   L-A (Lager)." In der Messung kamen 29 von 29 Kisten an, im Median 111 s nach dem Erkennen des Ausfalls
   (längstens 187 s). Vorher blieb die Kiste liegen. Die Kennzahl zählt sie weiter als "Eingriff nötig".
+- **Auch die 4 Läufe mit blockiertem Abholort sind seit Phase 9 geführt und gelöst.** Ein Mensch trägt die
+  Kisten in den Nachbar-Stellplatz, ein Roboter fährt sie weiter. In 100 von 100 Läufen kommen jetzt alle 8
+  Kisten an, und es gibt keine bloße Meldung mehr. Vermieden ist damit nichts: Die 4 Läufe zählen weiter als
+  "Eingriff vermeidbar", weil die Ursache in der Halle liegt.
 - **Der Mensch läuft dafür über die Fahrspur, und die Simulation lässt Roboter nicht für ihn bremsen.** In 2
   von 100 Läufen kam ein fahrender Roboter näher als 2 m an den Menschen heran (im anderen Aufbau in 4 Läufen,
   einmal auf 0,3 m). Vor jedem echten Einsatz muss das gelöst sein; siehe
@@ -53,8 +57,9 @@ statt bloßer Meldungen.** Alles ist reine Simulation; es gibt keine Anbindung a
 - **Angelehnt an VDA 5050 Version 3.0.0, nicht konform oder zertifiziert.** Die Nachrichten bestehen die
   offiziellen Schemas; ein echter MQTT-Vermittler, die Selbstauskunft der Roboter und die stufenweise
   Freigabe fehlen.
-- **Zwei vorab festgelegte Kriterien sind verfehlt** und bleiben als solche in den Tests stehen: Neuvergabe
-  binnen 2 Sekunden (Phase 2) und gleiche Modell-Antwort bei Wiederholung (Phase 3). Ein drittes ist wörtlich
+- **Drei vorab festgelegte Kriterien sind verfehlt** und bleiben als solche in den Tests stehen: Neuvergabe
+  binnen 2 Sekunden (Phase 2), gleiche Modell-Antwort bei Wiederholung (Phase 3) und die Zeit, bis eine
+  umgelagerte Kiste im Lager steht (Phase 9: Median 468 s statt höchstens 420 s). Ein weiteres ist wörtlich
   verfehlt (Phase 4, Adressen im gebauten Bildschirm).
 
 ## Ausprobieren
@@ -141,6 +146,7 @@ Ergebnis dokumentiert, auch wo es negativ war.
 | 6 Grafikkarte | Zeit je Ziel für das Sprachmodell auf der RTX 3060 Ti | [vorab](docs/phasen/phase-6-vorab.md) | [2 von 2 bestätigt](docs/phasen/phase-6-ergebnis.md) |
 | 7 Aufgaben für Menschen | Geführte Aufgabe statt Meldung, Antworten am Bildschirm | [vorab](docs/phasen/phase-7-vorab.md) | [8 von 8 bestätigt](docs/phasen/phase-7-ergebnis.md) |
 | 8 Bildschirm für Fremde | Namen auf der Karte, Legende, Modell vorladen, Start mit Doppelklick | [vorab](docs/phasen/phase-8-vorab.md) | [7 bestätigt, 1 offen (Test mit einer Person)](docs/phasen/phase-8-ergebnis.md) |
+| 9 Blockierter Abholort | Ein Mensch lagert um, ein Roboter fährt weiter | [vorab](docs/phasen/phase-9-vorab.md) | [6 bestätigt, 1 zum Teil widerlegt](docs/phasen/phase-9-ergebnis.md) |
 
 Die Regel für die Kennzahl "Eingriffe durch Menschen" steht in
 [docs/kennzahl-eingriffe.md](docs/kennzahl-eingriffe.md).
@@ -222,7 +228,8 @@ cd ui && pnpm install && pnpm build
 1. ~~Bergungsaufgaben für Menschen~~: erledigt in [Phase 7](docs/phasen/phase-7-ergebnis.md).
 2. ~~Bildschirm für Fremde~~: umgesetzt in [Phase 8](docs/phasen/phase-8-ergebnis.md). Offen: der
    2-Minuten-Test mit einer Person ohne Vorwissen, der Start unter Windows und das Vorladen auf der RTX 3060 Ti.
-3. Blockierter Abholort: die 4 verbleibenden vermeidbaren Eingriffe (Phase 9).
+3. ~~Blockierter Abholort~~: geführt und gelöst in [Phase 9](docs/phasen/phase-9-ergebnis.md). Wer die
+   vermeidbaren Eingriffe ganz loswerden will, braucht eine zweite Andock-Stelle je Stellplatz (nicht gebaut).
 4. Echter MQTT-Vermittler und ein fremder VDA-5050-Simulator als Gegenstelle (Phase 10).
 5. Schutz für Menschen auf der Fahrspur: Roboter müssen bremsen oder die Stelle muss gesperrt werden, bevor
    ein Mensch dorthin geschickt wird (offen seit Phase 7).

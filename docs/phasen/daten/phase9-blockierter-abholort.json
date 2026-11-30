@@ -1,0 +1,781 @@
+{
+  "seeds": 100,
+  "aufbauten": {
+    "C": {
+      "vorher": {
+        "runs_with_blocked_pickup": 7,
+        "reports_blocked_pickup": 15,
+        "crates_in_store_sum": 785,
+        "runs_with_all_8_crates": 93,
+        "blocked_tasks": 37,
+        "end_s_of_runs_with_blocked_pickup": {
+          "n": 7,
+          "min": 395.0,
+          "median": 515.0,
+          "p90": 575.0,
+          "max": 575.0
+        },
+        "eingriffe": {
+          "laeufe": {
+            "nötig": 29,
+            "kein Eingriff": 45,
+            "vermeidbar": 26
+          },
+          "meldungen": {
+            "nötig": 29,
+            "vermeidbar": 37
+          },
+          "meldungen_nach_ursache": {
+            "ladung_auf_ausgefallenem_roboter": 29,
+            "keine_faehigkeit": 22,
+            "abholort_gesperrt": 15
+          },
+          "vermeidbare_meldungen_wodurch": {
+            "Testaufbau": 22,
+            "Anlage": 15
+          },
+          "vermeidbare_laeufe_wodurch": {
+            "Testaufbau": 22,
+            "Anlage": 4
+          }
+        },
+        "digests": [
+          "f3f69993cae926e87c7f5675a73787eee550fe2b14310dded5771cda9d4dc9e3",
+          "4f346e345eec9211840eb72f6037747301590fc8d0a3fb54ed1138a7878692dc",
+          "199a582fd697ae88131006204f7bfba3fa9a08dae8b9614bf4ef3d5d90a8204e",
+          "84adededd4503471c6f9e3782ec9a4b875dbab1c035038a2588eff8a3e873ef5",
+          "b5347eff01787bb108459e347d33a3b990c185152dfe5fad08ac56101f4048c8",
+          "fbe70e8b0b0cabdb8be9622f8b0ab8ed927e15acb74e940b220f81d7c47f69aa",
+          "c01fb1d6ead0e14fa5d838c1becd7712d07d818088ce595ab87eabb6f0e34802",
+          "f154732cfd267c3dbd28381626f738400d184ce3294e71b28d393dc30017fac7",
+          "85217413281b7ac370696b14d2d8c9efd5d82a82a0e7fc2403994816dbc5bd59",
+          "c2a3369467bb8effc2a560d01be53a76c32b907908a7cac5fe5c72508040dd5a",
+          "0047eec6972a115261e88d6f05f5858da22f95a936fa4bc36818b4fdbd52b418",
+          "9e2a5e52595d1bc91ae41dfda5ee22c568826236151b131f6b687d33b56519d7",
+          "9dd1e370f23a8ba12c2d22ef36d737a8ff3ca55162b9f48425756481cdebcd93",
+          "e8ea9d65e1d748ae74906eeebf842e4c630764177e77e13b1eb6d63f7d9db2c7",
+          "5edb491ab9ea6446c269ccdd8e5924e267119fd527fcee5ec8a3ca47b4b2e159",
+          "a12ce6125bb11072dad07d27c80024e2cd92f44655fc13d6a7e9c7cd889354ed",
+          "51349aba7472d4eda379e4b72e5bfe034eb7e00cc0e9e928ddc8d5d8530bff3d",
+          "0ccd6105a801409b466c22d84fec0acb2e81860ecaa12c83eb6680d5d0c5e4c6",
+          "bcbdd02fcb4fc3a2e9f166521bdeae6acea8979935d03fc3916919cbd5416f8d",
+          "f732a9956e5c3f69f4a2b000ed85b09a6f32f0ca0e44b8f41e0057ce3a9de7c8",
+          "3aec15d7f370b501e3d6507a8d7640717377ec2beb480fbf450ba81d8090a136",
+          "dd16104d4bca92da575502d6e6b39706ef5fc7b862c1b854b55d875e90b4fd27",
+          "2e913973a279bc7fcd9c4877490c2dd78f30578c1f38764e3b84501e0d42baae",
+          "134be2f771ad4f5c416330dbeaa3c0ac67383331a4ed7fcda3e9bbf4357ac7df",
+          "5e969b091299efb0f8067b586a24a0a7ff27692057ebb45dc546eb5d3edbbb2c",
+          "8e134f000acfa774069dadd926ad20ca05fc238ef19afd1e2f8016e74c7573c3",
+          "f3e237267e4de242db2d37d33b3bccbd8218f1a5db6a7634c34e9d06302a0dbd",
+          "25beb57c33efd9d11fe2bb9a2791d73585209dbd32e66b449f02e9d1ec3bde32",
+          "2fa537fe6df33f913aa360735b106359b015ce34a4c997dc52e4433fb5635682",
+          "ebf6bdb095814bb206e1ba89d0e648f25d6f9f3ffd3a4fb7b519d929479abbe0",
+          "96c7465c6192930d49ae8df323b037b74ba320eab24550fc20707adecb9f5202",
+          "e3e51db922b10bc8da6b2d4efef8c0005d306284b12dd128f5687c0748f0bec4",
+          "1862fb432c23ef5754da179bc5d1d173962174ec9d918279933677f386f619ef",
+          "d50f1cf94263b98729c55b1377f39cac6e996655f536a3d48982265c177e651d",
+          "ce09be759f14aff83092b4172d474874856c9dfa2e9ad923bafb1ff309d7f29d",
+          "648987cc5dc27a0ebf34f25cf72907630adea838c1f60e1acb704316b6c87467",
+          "548e669f5ab169e2dd45d954e307b01b56d7d660a3bc5fd7a173d9a9899bc838",
+          "a596fde4cececda1a97e3ca99f71a50821010b59770cfedd97d88f54242a3c93",
+          "0271163d2adb1a44ba7ea00847eab6548c6c041625f443737d61f94cc5c9b0ed",
+          "7940b5da93ef965fe37f769d413f36cec3382e47cd275fa38b0b8e6789bd50e6",
+          "965eb0133c2550457829cbd6d06f4fbdb63099dea9d99febb06617a05d782dbb",
+          "ba479f9cfd99489dea7285202021d580c9a5bb3524cfca59db8438871a05a252",
+          "f88fbdd29edcae0317465b11136455d685ae7a2eb8084bfd1dfcbfcc9a3c770e",
+          "eff8b5960e75bbaca0ab22c00b013209979252111d5feedd550b341ad76dff0a",
+          "7598aaa5cd0b74bd83c05791fc808e726a915661b568ff104ed090399b0462bd",
+          "0a7803ab1af8b63e66fd0e422bb6b291f49e5c1b44302dd4cc322ea26c28d379",
+          "f262e7c9b6fc70c1b285e90578f3c25dfdc43b6d3514a335383fe06fab528612",
+          "068716cf740a416fc9ecb2878594f9538964c0f568a1f774a6e7db77a517c887",
+          "cbd15c75b414ea8258726d8c997e4ef0e0aa92afd28a655e366f5948d9c2560b",
+          "dc1e26a71c40f7900d5fa7af061b03cf2ea87bbd1a91189f37b9c250ee6b5523",
+          "86838c8781a8e51ae76256d93865841c180813b177f0a2d3ceac624f76696fe7",
+          "de4434921d28711a4a9cc31a5137e53916be8537af035532cb851b1c849a6ffd",
+          "57d217c2a1c0ea406987845c64a7b4fe042a1989f8293fde0066fb935cebd17e",
+          "b0c9e53646a9761949dadd7da14d99d3f196b88dfc05e4e77e77d6edefc62a55",
+          "4fc45bb080f4aa0b8244829456c91a4afe0118047f40d9671585b937ed0a51ea",
+          "dedb86ffa7f0bdab9bf51c00d389de24181d0310e04ed1fc6ca6ba94dbfc92b7",
+          "4ecab83fe9779d4114cfc41165509a58f631431b44f265a19285d93be892e516",
+          "f1733d5b3604153d6cc26fdad74bd4714420e73bc7eeca5d91679530bd6b7b77",
+          "44d48bc19634c8db413de694f1feae45b945a0c591a271236845b0eba7b2c85c",
+          "38857537b6cb5dc9c71110d4bc80ff733faa315b544cf0e86dfff303ad0969fc",
+          "5bdc3626b2459606faa7496b56e87c2be285d18ebdb489cc7499f96faa91efed",
+          "e4e7f91b1cd74dbd8464dc7cd15c8841cb77e5f8c3572adc4fed02bb3addd2f0",
+          "e77829dfd8743e1e023ac3142ff7a95fe727456f7b91e7f0f991daf0b60b9c2a",
+          "11e257b49ef748db3ad9a4f3141cbed9f0b69f982bb84d79cbad16636603c287",
+          "1b4a320e11a7b361a28a69e4c7c6d577848e2154ccb7b4462c264e17d75e16cd",
+          "8508f1f34846615d4742d0b99a967d4a7ba14adc3b2d61ebd944f1050422e60a",
+          "6c89048b654d5bd6335688200b96ecd1bb261cd55e3de058d2b1cd4aa7e92bb0",
+          "e30e5f39d5ea4be267b46f55a426ed231752ba936bb7a2d813b740b2719965ba",
+          "fedb64452ffcc348b45786a47df3ad840b26dee46527b9a975a38ecd90d8a04c",
+          "8ed8fdec8a39109f050ca426222928ed183f1a449c18a51ba0b2646ed0333de0",
+          "eb387eef2756aa22c2ef0896c8f03f900abc3e511529f64a84dd43457a5cd9ba",
+          "53505e7b8ad52ca270456742b95afe90cfaf49f8be4fa30ce7b88f59546f9899",
+          "ab902d9911fc570a25dffef3f3adcccc8f064246d5ebb8d1806c68ab6e5b0e4a",
+          "0a70d8bd2e9e3af0e75f7ec5945115ae83d8c8880e185b08035a21f0a17f174f",
+          "8b5f215243d0faa3eaa80d684f17358e55582e5428230ab7fe7c86ca5b44540a",
+          "9864ba9a12fcb2b59961d5d224c478cf5e7a2d59a36b5c75df063e414e517512",
+          "bae1afbe44495ee95113cd97e0824b97ed23e90492b003e7e353b780ccab9507",
+          "c587086d4a30f47d4eea8eefd0f9aac3d76f436aad8f69e1e1dfff6288a2c5b0",
+          "13ab7ecc6e252222f3c9cf7afd8d6e4897361188577e5e998b5e4ba15f057d6a",
+          "fb4250e160258e423a417111f86d865d0511b71dd3a600d52950ae30a6068ddf",
+          "9eb64716a94a45b5090a0e76d46fe6af0cedff4c8f4382955b9e7deb20c1ef37",
+          "20f0fc65c573d0791e0f68793a10bd7f33e4822f64c81227f87d4f44f6dfd3ec",
+          "aa0cd7f4b1fe42eacf08102878d2c720621c263e00cb6fa08de88cefb6c2b6dd",
+          "169e6d07ad9c8c3788f4a56266f51f9724befd8398e7782f5f892a6d03423aad",
+          "6ab4145ea83490327f889db2e2e33d528f2aa83c3f713990c145c83ca1ece253",
+          "38a5152bb47b18dab3b1c2ddd4e88d3385ba9623aa6516201a02d949f93f2da2",
+          "936194fa4a235a63b85d807fa6e03d20323de3fef30c4d5a9d8492312a80abf8",
+          "99e9f2c95457ac4afbecfdb6c31cb9712ed8f6f3764307f530d2ec083b8397f5",
+          "b0b22693242a50f0b52d841840dfa1e7492f79647ca2100344aa4e0082c1a6fe",
+          "c1ac4c4985fff3639f5461bbba988eb9774dc0554eb8111777e2edd9bbf2a22b",
+          "4eafc1968d75f8bf04da6bcf15a8316e320233f4a8ca7ee4a83152fe3822cbfa",
+          "83676372b05d61008a76c355ffc8c55a2486c31ab7bde4750ef686afc32bce0a",
+          "057f81bfd6043ed9664738f381484cd6a1e370bfaef7587de62ecd354e6498eb",
+          "ff6fca24ecea6d5099b58e390133899bbd30f897b1f21b4c18d9caaadc563c94",
+          "042f1b44e8e65280a35d21acf7b27bdb7bc941ebc4ac4e0d180c673bbdd079ad",
+          "69a49a63fa013780125fa21d7b852a2b6713928bfe5d659d7db7beac9c72723b",
+          "45a92c42054830b57377ebfec9a1e99709df20634a30de3fc326188a88db9b6d",
+          "84026b56f644e0073c2fcd50394546d01feddfa304be24818ff426aacb0e3832",
+          "a7d299c38217ceba168a61eda8bffbd3440b2697f787a834a00891c4bd360414",
+          "250112c688342cae112ca76e711781d2950b5d91218c7dd58de3a8ba6b29cc0a"
+        ]
+      },
+      "nachher": {
+        "runs": 100,
+        "runs_with_relocation": 7,
+        "seeds_with_relocation": [
+          25,
+          38,
+          40,
+          53,
+          54,
+          66,
+          69
+        ],
+        "relocations": 15,
+        "bare_reports_blocked_pickup": 0,
+        "relocated": 15,
+        "arrived_in_store": 15,
+        "not_arrived": [],
+        "time_to_neighbour_bay_s": {
+          "n": 15,
+          "min": 72.5,
+          "median": 118.1,
+          "p90": 183.9,
+          "max": 196.1
+        },
+        "time_to_store_s": {
+          "n": 15,
+          "min": 266.1,
+          "median": 373.9,
+          "p90": 513.7,
+          "max": 555.1
+        },
+        "relocated_by": {
+          "m1": 10,
+          "m2": 5
+        },
+        "put_down_elsewhere": 0,
+        "offer_results": {
+          "angenommen": 15
+        },
+        "recoveries": 29,
+        "recoveries_solved": 29,
+        "allocations_to_people": 44,
+        "allocation_mismatches": [],
+        "near_misses_under_2m": 4,
+        "runs_with_near_miss": 4,
+        "crates_in_store_sum": 800,
+        "crates_in_store_mean": 8.0,
+        "runs_with_all_8_crates": 100,
+        "blocked_tasks": 22,
+        "end_s": {
+          "n": 100,
+          "min": 460.0,
+          "median": 575.0,
+          "max": 755.0
+        },
+        "end_s_of_runs_with_relocation": {
+          "n": 7,
+          "min": 535.0,
+          "median": 695.0,
+          "p90": 740.0,
+          "max": 740.0
+        },
+        "eingriffe": {
+          "laeufe": {
+            "nötig": 29,
+            "kein Eingriff": 45,
+            "vermeidbar": 26
+          },
+          "meldungen": {
+            "nötig": 29,
+            "vermeidbar": 37
+          },
+          "meldungen_nach_ursache": {
+            "ladung_auf_ausgefallenem_roboter": 29,
+            "keine_faehigkeit": 22,
+            "abholort_gesperrt": 15
+          },
+          "vermeidbare_meldungen_wodurch": {
+            "Testaufbau": 22,
+            "Anlage": 15
+          },
+          "vermeidbare_laeufe_wodurch": {
+            "Testaufbau": 22,
+            "Anlage": 4
+          }
+        },
+        "meldungen": {
+          "laeufe": {
+            "kein Eingriff": 78,
+            "vermeidbar": 22
+          },
+          "meldungen": {
+            "vermeidbar": 22
+          },
+          "meldungen_nach_ursache": {
+            "keine_faehigkeit": 22
+          },
+          "vermeidbare_meldungen_wodurch": {
+            "Testaufbau": 22
+          },
+          "vermeidbare_laeufe_wodurch": {
+            "Testaufbau": 22
+          }
+        },
+        "runs_with_all_tasks_ended": 100,
+        "runs_idle_at_end": 100,
+        "occupancy_violations": 0,
+        "unexplained": 0,
+        "detected": 100,
+        "false_alarms": 0
+      }
+    },
+    "ABNAHME": {
+      "vorher": {
+        "runs_with_blocked_pickup": 7,
+        "reports_blocked_pickup": 15,
+        "crates_in_store_sum": 785,
+        "runs_with_all_8_crates": 93,
+        "blocked_tasks": 15,
+        "end_s_of_runs_with_blocked_pickup": {
+          "n": 7,
+          "min": 430.0,
+          "median": 595.0,
+          "p90": 645.0,
+          "max": 645.0
+        },
+        "eingriffe": {
+          "laeufe": {
+            "nötig": 29,
+            "kein Eingriff": 67,
+            "vermeidbar": 4
+          },
+          "meldungen": {
+            "nötig": 29,
+            "vermeidbar": 15
+          },
+          "meldungen_nach_ursache": {
+            "ladung_auf_ausgefallenem_roboter": 29,
+            "abholort_gesperrt": 15
+          },
+          "vermeidbare_meldungen_wodurch": {
+            "Anlage": 15
+          },
+          "vermeidbare_laeufe_wodurch": {
+            "Anlage": 4
+          }
+        },
+        "digests": [
+          "aba048b4d892b0b5078c6cee75d19b03efa3af0d4f678033e04496eb2e89343e",
+          "5df5d6b773eaae7d3dd4eb99da1b3fcd04f93d1d49c5cf7aa5d3a4246057b561",
+          "ff13d6b3373d5376a5d9c78418eab3e31559e112af2ed5f7429af358ec2d996b",
+          "abef8f935160aebc5e2d08e434ce8585496cc2ff11978e65e891d1fa6303165b",
+          "cf522e61362567d4347a6ba6f8779697a393cf59a4e88ddb582992b055d67c63",
+          "f592e4410b69a76f154c0cf33577a9a9d817543f31a318bb091a1d0c0695ac88",
+          "0abe5b152cd8d5680cd076452396b745374d497470878dd4674bb8529b368391",
+          "2d00bbadfd6f51f0c0d1fc4ac96bf805f9aa2d65c294aa7913e7e52145663cba",
+          "7b1eb8f3b1b7ebdc76502fa7acf21db902fb05d8b0383402c0f641b68b188276",
+          "8970a1c9420d65ac822191b8ccfb7878109c22d717c976f5dd2fb884f4458d8c",
+          "b6cdcbe92e1ee9c7a8181ab88755ad7dfb054ff7a2d989c87d3adbc18b24ec4f",
+          "6ce8b23e18aa289b710d7d5faced81bfd840c0b14e083d5d1488f1d03dcff8ed",
+          "935b97b1aa6e737f423045ea891abe15dffc630cdc1523991771270def56f54f",
+          "cb2f190afe07edc3ff8ce4ff0572ed5901f3a9bebca5966f1a44bba38eba6a4d",
+          "6b3702680ff35bf7634e580311cbcaa4c736dc04dae4303e838c5a9618137147",
+          "55374b4d39ca6376df1312fe01174467f446448c6a3562dc429631bef47d0646",
+          "66516323d4d460a3b5fcaf0ef53d765ab4313344e4d9386085642829f0a51f3b",
+          "689fb0631042a3b543ff84cf9b2b3801f1bf2119a9978d048e26830735f8a1a9",
+          "c66d19f0a638daf769feb42ca3dbad9819c0e95d8d32a1426055ad9bf0563cd7",
+          "6007fac18133b754d1124cc0650858b14f6260dce32245324b78a40c8f7eb97e",
+          "58ae19868fcf80602de75de283e319e89d19ece45860543eb17a93edfdaa7c49",
+          "d12c308c526412df24fac390ade4c18370c596aeba8c55056041a9839e9ac4a6",
+          "0de1829dac3318e9d7257b5a3064e73a0dfe6ed3a8bd6e3dbf900a81698d8fe9",
+          "8c80f0c5b0b5bc5d24dd3f7628182024a500cfece67a5bde0fa9cb4f0576c50d",
+          "7bfe0ffc11eae8df1f95fe24f11031e4da9b71bea734cc0750c54e6b313293d7",
+          "317596289ad082335c3812596a90f66d04d284feaa1c0f2084ce3eb1a7c15bb1",
+          "c2820012a965c4f39a75e1b85ee853a69e4401a8a57d0fdb5196f4e14a217d12",
+          "b1ca49d9b62dc2d9e8a29df0287298d09295c0b68ed3d92ac9c84f027616f05f",
+          "9fab1a2fa0b479b8d0d68ae4015bd4c03a65d02dd353fdb0f33d586fb8262449",
+          "33847fe5a0872dda2073becb856f5f59cab20f1cad7a6c3b0622d70b3629e6e4",
+          "8b1db7e890f111a40043cd60a42a9158c73eaf105479eb85de150a508ff3b471",
+          "3118f9f3a86033efe937c47a48f530f6a0b4abe7250570d487650d2dc56cc2c5",
+          "671a4bf33c8f53d7c3cbc94c390bc8edef0003279eff389dcfe5b37fee34f454",
+          "b4cc2477db2cc5f16b397adba1631c1d3ca76217fddad00f86cbdd174139b72b",
+          "ea20898ed988712b17fdd2d0378a9ab8a147d91ee619349e58f51ca985efb105",
+          "ebeb3fba6a3a305de6dbe476b89f8e280000354bd47b9517b735dbf7f0bcf8e8",
+          "7db1e509f00cee6e7e0f43c9da4d8b7cec6e2369e1924d7f39a517ae1d559a64",
+          "853c823b771574b85393593a1293c06785f0614fc3ce56edd8699f8f1a9bdffe",
+          "b06c68bf45fc38c1b051ad69a3a0ad74fc66897f940e1805db2037b82b29fc3d",
+          "91a9a5cf0b7f729a83d8f47626ccf2381ed8e4d04c40d46887e8b8d9e5fd32c8",
+          "a4e7abb9d47656dd5f0fc08c1b2dba07c3aea0a76ec3dbc5806f9f72252839be",
+          "48bcb184ba5a0e08db5bed2377c9406fc72ef5bb6d47dddd3c8fced5e85b6a1d",
+          "d7fe3c2189f35096f925986a75b102ecaa09837eb5f48137de018aeb71728c5d",
+          "28ce1201027de1e636109d3aa7985e935289689cbfb7872c432c85e2c976b62a",
+          "939f1c7722972f3fae87ea527cde813565276134fef541c297d1bb2a4bdd1e70",
+          "9586d709d86c106a6a653d7fdbef6d85bca8b79d8df5eeff636033fbc0f5dded",
+          "3ba1af846e287904f38f396a83fc2ab5d6efb5aa110b87d2ef6165d3cbd2c350",
+          "549d98cc23b98fc7f037aa1bc5d653ab639fc35fa24529afafc370eb22029116",
+          "a3423b260ee0219743ddaf5dfc4798fdf13a0182162f1372eaf55c7232027e2e",
+          "9092c80e6c8caec385698bb43b76e8f81c3f5eda6c492b9cfeb64bf999ab880c",
+          "dd8a05eafe0b01f64ff1100cc5e4ca374dcd53036b88bbe7a8a300ae37c59890",
+          "ffc3ef910e7f1e360d49cefe88451f6ce7831f5b28c64226644c65972effcd5c",
+          "10873e33b5d38a97b86f6ce78dfad351964b7101042ee45eba83337d488c22f7",
+          "507d8641105fdf96d6590b0f82395be77105ea9b9734a83c3c97a1766c8db4b6",
+          "4f7b6b8445dfb60768e4dae685c24ad6e972097bec8666f3cee91b8b4dba811a",
+          "2e5fd19acd84b949bc0de57c5869b4db1b9d512ad78853f787649ec7c7731ac8",
+          "a3a9d0a1e8a99b860cec31ac911cf0c1474e3352ed6e960f1b248284666e92e2",
+          "9bf6195948b260339ebe7d558ec1cb88ee37da1a2eba88eb21cbe00406ec31c4",
+          "d032898d4b46ce05fede3637ab825e7cc2fa523f4cc84f10f26cd7d9c74e2948",
+          "93ed6065bacf6af249b258b658a66d6416b2b96fd096a5550374879022f70c68",
+          "64bc03d1ebd6803528541277876b05ec8840c7d4b06ce27c8e345b7fb82cc540",
+          "63c72341ef9a31aa767ca2940aed7f620f2d669f0b3ed7b40b2f364e887b9cb3",
+          "8da685af36b4a3887aad93a59df887d73de5f588ffbfbb447cb391d9c8508e62",
+          "64e6d7e474b58915038ec827b295d810a02e772d614bcfc06dde151a0be83aa6",
+          "d16f9617b22d1d6a8d6592a3c7d3fc65d9a85b02087ec1406fc4f17cb5dede49",
+          "c9dd10d682cff7f09c98a3a7a20a4061ccb462da4b19713d74e91b889f53ba0a",
+          "e9f88befa6f4dda5b7f3c61cfc50411b4382487fddd06503d61ae9bc76106b4e",
+          "d3cc954c274babdadb6bb06e04a41dc29c862d6c558532cd94226662afe3c1bb",
+          "a9c07632ffbfc87da414781e7af8955de5e4e9150b9ee2d85725d2e1c4bdd39f",
+          "78bdac58188c876cb2d5e8f99e8d05bd47c34db71d23994f5c4b97401e1b0360",
+          "01ed8686008fb33351abb66d003198cb018d7409c13ea07dbc4d99d0381d3a50",
+          "b503e98d8ae905b76417aa6047a2c41cff79c5be051aa12dff56738b7d138bf7",
+          "d12cfde66bb26ab1bfb0b4d701b76d8c4b5fe3bd5e1369aedc30be23d32a44b5",
+          "192f4843a6c34a9977bf668b883c72dc822770bcd81ebab128d001ee3115875d",
+          "d9c98a4f522deb776b76bc9b987016ac0101ec3d404cc4267ee194e76b61a575",
+          "08a1b9092a35122bbf2de5b6ab6bf773a20b2e731063d8afff13fd2a45705468",
+          "55e22335412575727ee86832f9fb8644b50e4e654aebd470a1c113f166fbd811",
+          "06a56b087cdfef3e81186766ef2759c1ce12930d1287a29d39ba54aa28dc2422",
+          "a31860ada8aff0873463c193fe40c864e0d1bbdbcc92315e18c83054be3012a9",
+          "761ee36089f15276ffb48f93bf4dee6c9fbc8150096e8bc43f2dfd8b4a733997",
+          "1fb3440eef0c28875c3b853bb779a2ec37541bfa4c2fd340194f244b9e411b42",
+          "83722064ed849ef9d52cc1277cb657c0e7c0f1b88b6b9d4536470db7195c0ab6",
+          "58c8911a6191958983461bbd405eb50fc6d2fba40490b927084b2050db361c67",
+          "e7b89fbbd4a2e57d2d284f15de5313ef64e710c06808fe7d51b57e796586d963",
+          "6a36f51962d79bbb75d2b128316c838ce2f6f7356add06b6d607d12b16ce1860",
+          "2038328e95702e180c20884a987485b3310d7f3aecabe340bf3d58808f697691",
+          "51553baf1fe15d67da86dc684fa7cd74fd23f6464bfb1cc57626a442d06f7e0e",
+          "dc27fe8017df849b36dd4c6403de6e254b6f1bd74deda5ac3b14c66b72f8d0e4",
+          "5d290f7e1eaa757eac84c2da4f3b4310679c30934d4dc088aeb801afeca7f3e3",
+          "44aa1d1fd5734e55c0c10c33daab277e8eb146f715965969e1109904b396df4e",
+          "f8cd29900a485cabdb87b3484a4f2a6760075b704cfb6bcb9e08f1a3173b249b",
+          "fdf6e42f33257f81fa77a21ad1d117ba6c47a1a6b87dc32eb5cfabebbc054601",
+          "8b060349f4153d55e48d86bc2b93a208b43c87af9676406c5fc65a9e6c0521fc",
+          "c5f6af5942c43a3d4a8acef41c3ff7fc2e5b1577f7a3740c7a1a3c2627015e40",
+          "ba4c09971306c11e6a4f1004ef2deec37ff653c4a9a7b42124be44056fd2e09e",
+          "212ca01cdff8e9e3a34aeedf0732a363052b4460e34405b2a646b9350425cf71",
+          "8af641e2297b0407264fc77eeed3648128d4b123e5b7dd4643740a2cf2202942",
+          "7c0739b68d11d5be3e19b74932184b9082265210a9f48ed5e2614fe9a11710f6",
+          "57f07616e2880ade4951f9ef529f3cb8f7f0ebe90681048b2df4222fc55e1fa4",
+          "c4fa283bff648472a077a83f59049381bb50f6413de580399ae6d18ea49fbbc9"
+        ]
+      },
+      "nachher": {
+        "runs": 100,
+        "runs_with_relocation": 7,
+        "seeds_with_relocation": [
+          3,
+          5,
+          25,
+          40,
+          53,
+          71,
+          94
+        ],
+        "relocations": 15,
+        "bare_reports_blocked_pickup": 0,
+        "relocated": 15,
+        "arrived_in_store": 15,
+        "not_arrived": [],
+        "time_to_neighbour_bay_s": {
+          "n": 15,
+          "min": 57.6,
+          "median": 109.1,
+          "p90": 193.3,
+          "max": 320.4
+        },
+        "time_to_store_s": {
+          "n": 15,
+          "min": 245.6,
+          "median": 467.9,
+          "p90": 594.3,
+          "max": 685.5
+        },
+        "relocated_by": {
+          "m1": 7,
+          "m2": 8
+        },
+        "put_down_elsewhere": 1,
+        "offer_results": {
+          "angenommen": 15
+        },
+        "recoveries": 29,
+        "recoveries_solved": 29,
+        "allocations_to_people": 44,
+        "allocation_mismatches": [],
+        "near_misses_under_2m": 2,
+        "runs_with_near_miss": 2,
+        "crates_in_store_sum": 800,
+        "crates_in_store_mean": 8.0,
+        "runs_with_all_8_crates": 100,
+        "blocked_tasks": 0,
+        "end_s": {
+          "n": 100,
+          "min": 465.0,
+          "median": 615.0,
+          "max": 950.0
+        },
+        "end_s_of_runs_with_relocation": {
+          "n": 7,
+          "min": 565.0,
+          "median": 805.0,
+          "p90": 950.0,
+          "max": 950.0
+        },
+        "eingriffe": {
+          "laeufe": {
+            "nötig": 29,
+            "kein Eingriff": 67,
+            "vermeidbar": 4
+          },
+          "meldungen": {
+            "nötig": 29,
+            "vermeidbar": 15
+          },
+          "meldungen_nach_ursache": {
+            "ladung_auf_ausgefallenem_roboter": 29,
+            "abholort_gesperrt": 15
+          },
+          "vermeidbare_meldungen_wodurch": {
+            "Anlage": 15
+          },
+          "vermeidbare_laeufe_wodurch": {
+            "Anlage": 4
+          }
+        },
+        "meldungen": {
+          "laeufe": {
+            "kein Eingriff": 100
+          },
+          "meldungen": {},
+          "meldungen_nach_ursache": {},
+          "vermeidbare_meldungen_wodurch": {},
+          "vermeidbare_laeufe_wodurch": {}
+        },
+        "runs_with_all_tasks_ended": 100,
+        "runs_idle_at_end": 100,
+        "occupancy_violations": 0,
+        "unexplained": 0,
+        "detected": 100,
+        "false_alarms": 0
+      }
+    }
+  },
+  "erster_lehnt_ab": {
+    "runs": 7,
+    "runs_with_relocation": 7,
+    "seeds_with_relocation": [
+      25,
+      38,
+      40,
+      53,
+      54,
+      66,
+      69
+    ],
+    "relocations": 15,
+    "bare_reports_blocked_pickup": 0,
+    "relocated": 15,
+    "arrived_in_store": 15,
+    "not_arrived": [],
+    "time_to_neighbour_bay_s": {
+      "n": 15,
+      "min": 95.9,
+      "median": 125.0,
+      "p90": 250.5,
+      "max": 261.4
+    },
+    "time_to_store_s": {
+      "n": 15,
+      "min": 253.0,
+      "median": 388.0,
+      "p90": 513.7,
+      "max": 513.7
+    },
+    "relocated_by": {
+      "m1": 6,
+      "m2": 9
+    },
+    "put_down_elsewhere": 0,
+    "offer_results": {
+      "geht nicht": 15,
+      "angenommen": 15
+    },
+    "recoveries": 3,
+    "recoveries_solved": 3,
+    "allocations_to_people": 36,
+    "allocation_mismatches": [],
+    "near_misses_under_2m": 0,
+    "runs_with_near_miss": 0,
+    "crates_in_store_sum": 56,
+    "crates_in_store_mean": 8.0,
+    "runs_with_all_8_crates": 7,
+    "blocked_tasks": 0,
+    "end_s": {
+      "n": 7,
+      "min": 535.0,
+      "median": 695.0,
+      "max": 705.0
+    },
+    "end_s_of_runs_with_relocation": {
+      "n": 7,
+      "min": 535.0,
+      "median": 695.0,
+      "p90": 705.0,
+      "max": 705.0
+    },
+    "eingriffe": {
+      "laeufe": {
+        "vermeidbar": 4,
+        "nötig": 3
+      },
+      "meldungen": {
+        "vermeidbar": 15,
+        "nötig": 3
+      },
+      "meldungen_nach_ursache": {
+        "abholort_gesperrt": 15,
+        "ladung_auf_ausgefallenem_roboter": 3
+      },
+      "vermeidbare_meldungen_wodurch": {
+        "Anlage": 15
+      },
+      "vermeidbare_laeufe_wodurch": {
+        "Anlage": 4
+      }
+    },
+    "meldungen": {
+      "laeufe": {
+        "kein Eingriff": 7
+      },
+      "meldungen": {},
+      "meldungen_nach_ursache": {},
+      "vermeidbare_meldungen_wodurch": {},
+      "vermeidbare_laeufe_wodurch": {}
+    },
+    "runs_with_all_tasks_ended": 7,
+    "runs_idle_at_end": 7,
+    "occupancy_violations": 0,
+    "unexplained": 0,
+    "detected": 7,
+    "false_alarms": 0
+  },
+  "alle_lehnen_ab": {
+    "runs": 7,
+    "runs_with_relocation": 7,
+    "seeds_with_relocation": [
+      25,
+      38,
+      40,
+      53,
+      54,
+      66,
+      69
+    ],
+    "relocations": 15,
+    "bare_reports_blocked_pickup": 15,
+    "relocated": 0,
+    "arrived_in_store": 0,
+    "not_arrived": [
+      {
+        "seed": 25,
+        "task": "T4",
+        "final": "blockiert",
+        "zone": "Halle 2"
+      },
+      {
+        "seed": 25,
+        "task": "T5",
+        "final": "blockiert",
+        "zone": "Halle 2"
+      },
+      {
+        "seed": 25,
+        "task": "T6",
+        "final": "blockiert",
+        "zone": "Halle 2"
+      },
+      {
+        "seed": 38,
+        "task": "T2",
+        "final": "blockiert",
+        "zone": "Halle 2"
+      },
+      {
+        "seed": 38,
+        "task": "T3",
+        "final": "blockiert",
+        "zone": "Halle 2"
+      },
+      {
+        "seed": 40,
+        "task": "T4",
+        "final": "blockiert",
+        "zone": "Halle 2"
+      },
+      {
+        "seed": 40,
+        "task": "T5",
+        "final": "blockiert",
+        "zone": "Halle 2"
+      },
+      {
+        "seed": 40,
+        "task": "T6",
+        "final": "blockiert",
+        "zone": "Halle 2"
+      },
+      {
+        "seed": 53,
+        "task": "T5",
+        "final": "blockiert",
+        "zone": "Halle 2"
+      },
+      {
+        "seed": 53,
+        "task": "T6",
+        "final": "blockiert",
+        "zone": "Halle 2"
+      },
+      {
+        "seed": 54,
+        "task": "T2",
+        "final": "blockiert",
+        "zone": "Halle 2"
+      },
+      {
+        "seed": 54,
+        "task": "T3",
+        "final": "blockiert",
+        "zone": "Halle 2"
+      },
+      {
+        "seed": 66,
+        "task": "T8",
+        "final": "blockiert",
+        "zone": "Halle 2"
+      },
+      {
+        "seed": 69,
+        "task": "T2",
+        "final": "blockiert",
+        "zone": "Halle 2"
+      },
+      {
+        "seed": 69,
+        "task": "T3",
+        "final": "blockiert",
+        "zone": "Halle 2"
+      }
+    ],
+    "time_to_neighbour_bay_s": null,
+    "time_to_store_s": null,
+    "relocated_by": {},
+    "put_down_elsewhere": 0,
+    "offer_results": {
+      "geht nicht": 30
+    },
+    "recoveries": 3,
+    "recoveries_solved": 0,
+    "allocations_to_people": 36,
+    "allocation_mismatches": [],
+    "near_misses_under_2m": 0,
+    "runs_with_near_miss": 0,
+    "crates_in_store_sum": 38,
+    "crates_in_store_mean": 5.428571428571429,
+    "runs_with_all_8_crates": 0,
+    "blocked_tasks": 18,
+    "end_s": {
+      "n": 7,
+      "min": 415.0,
+      "median": 515.0,
+      "max": 575.0
+    },
+    "end_s_of_runs_with_relocation": {
+      "n": 7,
+      "min": 415.0,
+      "median": 515.0,
+      "p90": 575.0,
+      "max": 575.0
+    },
+    "eingriffe": {
+      "laeufe": {
+        "vermeidbar": 4,
+        "nötig": 3
+      },
+      "meldungen": {
+        "vermeidbar": 30,
+        "nötig": 6
+      },
+      "meldungen_nach_ursache": {
+        "abholort_gesperrt": 30,
+        "kein_mensch_uebernimmt": 3,
+        "ladung_auf_ausgefallenem_roboter": 3
+      },
+      "vermeidbare_meldungen_wodurch": {
+        "Anlage": 30
+      },
+      "vermeidbare_laeufe_wodurch": {
+        "Anlage": 4
+      }
+    },
+    "meldungen": {
+      "laeufe": {
+        "vermeidbar": 4,
+        "nötig": 3
+      },
+      "meldungen": {
+        "vermeidbar": 15,
+        "nötig": 3
+      },
+      "meldungen_nach_ursache": {
+        "abholort_gesperrt": 15,
+        "kein_mensch_uebernimmt": 3
+      },
+      "vermeidbare_meldungen_wodurch": {
+        "Anlage": 15
+      },
+      "vermeidbare_laeufe_wodurch": {
+        "Anlage": 4
+      }
+    },
+    "runs_with_all_tasks_ended": 7,
+    "runs_idle_at_end": 7,
+    "occupancy_violations": 0,
+    "unexplained": 0,
+    "detected": 7,
+    "false_alarms": 0
+  }
+}

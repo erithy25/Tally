@@ -328,32 +328,46 @@ class SimHuman:
         self._sim.process(self._bergen(self._auftrag, self._uebergabe))
 
     def _bergen(self, auftrag: Payload, uebergabe: Signal | None) -> Generator[Command, Any, None]:
-        """Fetch the crate from the broken-down robot and put it down in a bay of the destination zone."""
+        """Fetch the crate and put it down in a bay of the destination zone. The crate lies either on a
+        broken-down robot (recovery) or in a bay a broken-down robot blocks (relocation)."""
         if uebergabe is not None:
             yield uebergabe  # the routine first finishes the stretch of path it is on
         task_id = str(auftrag["taskId"])
         kiste = str(auftrag["kiste"])
         roboter = str(auftrag["roboter"])
         robot_name = str(auftrag.get("roboterName") or roboter)
+        ort = str(auftrag.get("ort") or "")
+        umlagern = auftrag.get("aufgabenArt") == "umlagern"
+        wohin = ort if umlagern else robot_name  # what the person walks to, in words
+        woher = f"aus {ort}" if umlagern else f"von {robot_name}"
         x, y = float(auftrag["x"]), float(auftrag["y"])
         speed = self.spec.speed_mps
         self._target = None
         zugang = self._site.nearest(x, y, NodeKind.WALK)
-        if not self._abbruch and not (yield from self._gehe(zugang, f"geht zu {robot_name}", speed)):
+        if not self._abbruch and not (yield from self._gehe(zugang, f"geht zu {wohin}", speed)):
             self._abbruch = True
-            self._send(task_id, Antwort.GEHT_NICHT, f"kein Fußweg zu {robot_name}")
+            self._send(task_id, Antwort.GEHT_NICHT, f"kein Fußweg zu {wohin}")
         if not self._abbruch:
-            yield from self._quer(x, y, f"geht zu {robot_name}", speed)
+            yield from self._quer(x, y, f"geht zu {wohin}", speed)
             if not self._abbruch:
-                self._set(False, f"nimmt {kiste} von {robot_name}")
+                self._set(False, f"nimmt {kiste} {woher}")
                 yield WakeAt(self._sim.now + TAKE_S)
                 if not self._abbruch:
-                    if self._world.take_from(kiste, roboter, self.id, REACH_M):
+                    if umlagern:
+                        taken = self._world.take_at(kiste, ort, self.id, REACH_M)
+                    else:
+                        taken = self._world.take_from(kiste, roboter, self.id, REACH_M)
+                    if taken:
                         self._phase = "traegt"
                         speed = self.spec.carry_speed_mps
                     else:
                         self._abbruch = True
-                        self._send(task_id, Antwort.GEHT_NICHT, f"{kiste} liegt nicht auf {robot_name}")
+                        fehlt = (
+                            f"{kiste} steht nicht in {ort}"
+                            if umlagern
+                            else f"{kiste} liegt nicht auf {robot_name}"
+                        )
+                        self._send(task_id, Antwort.GEHT_NICHT, fehlt)
             zurueck = f"trägt {kiste} zum Fußweg" if self._phase == "traegt" else "geht zurück zum Fußweg"
             yield from self._quer(*self._site.position(zugang), zurueck, speed)
         if self._phase == "traegt":
