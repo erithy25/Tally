@@ -63,6 +63,10 @@ MAX_REJECTIONS = 3
 CAPABILITY_NAMES = {TRANSPORT: "Transport", INSPECT: "Kontrolle"}
 
 
+class PlanKonflikt(ValueError):
+    """A checked plan does not fit the present situation (e.g. a crate is already being moved)."""
+
+
 @dataclass
 class Goal:
     id: str
@@ -299,6 +303,10 @@ class Dispatcher:
         transport, ``pruefen`` one check that waits for everything before it in the plan. Steps that need
         permission (see :mod:`tally.dispatch.erlaubnis`) create their tasks in the state "wartet auf
         Erlaubnis"; nothing is sent to a robot for them until a person agrees.
+
+        Raises :class:`PlanKonflikt` (and changes nothing) if a ``bringen`` step names a crate that another
+        open task already moves, that lies on a robot, or that is already where it should go. ``raeumen``
+        simply leaves crates alone that another open task already moves.
         """
         if not schritte:
             raise ValueError("a plan needs at least one step")
@@ -306,15 +314,24 @@ class Dispatcher:
         planned: list[tuple[Schritt, list[Task]]] = []
         next_number = len(self.board) + 1
         earlier: list[str] = []
+        busy = {
+            task.item: task.id
+            for task in self.board
+            if task.kind is TaskKind.TRANSPORT and task.item is not None and not task.terminal
+        }
+        zone_of = {node: zone for zone, nodes in self.site.zones.items() for node in nodes}
+        left_alone: list[str] = []
         for schritt in schritte:
             tasks: list[Task] = []
             if schritt.aktion == "raeumen":
                 assert schritt.von is not None
                 assert schritt.nach is not None
                 bays = self.site.zone_nodes(schritt.von)
-                items = sorted(
+                in_zone = sorted(
                     (item for item, location in self.inventory.items() if location in bays), key=_natural_key
                 )
+                left_alone.extend(item for item in in_zone if item in busy)
+                items = [item for item in in_zone if item not in busy]
                 for item in items:
                     tasks.append(self._transport_task(f"T{next_number}", goal_id, item, schritt.nach))
                     next_number += 1
@@ -333,6 +350,16 @@ class Dispatcher:
             elif schritt.aktion == "bringen":
                 assert schritt.kiste is not None
                 assert schritt.nach is not None
+                if schritt.kiste in busy:
+                    raise PlanKonflikt(
+                        f"{schritt.kiste} bereits von Aufgabe {busy[schritt.kiste]} bewegt wird"
+                    )
+                where = zone_of.get(self.inventory.get(schritt.kiste, ""))
+                if where is None:
+                    raise PlanKonflikt(f"{schritt.kiste} gerade auf einem Roboter liegt")
+                if where == schritt.nach:
+                    raise PlanKonflikt(f"{schritt.kiste} schon in {schritt.nach} liegt")
+                busy[schritt.kiste] = f"T{next_number}"
                 tasks.append(self._transport_task(f"T{next_number}", goal_id, schritt.kiste, schritt.nach))
                 next_number += 1
             else:
@@ -354,8 +381,16 @@ class Dispatcher:
         transports = sum(1 for _, tasks in planned for task in tasks if task.kind is TaskKind.TRANSPORT)
         checks = sum(1 for _, tasks in planned for task in tasks if task.kind is TaskKind.INSPECT)
         understood = "; ".join(schritt.text() for schritt, _ in planned)
-        summary = f"{transports} Transportaufgabe{'n' if transports != 1 else ''}, {checks} Kontrolle{'n' if checks != 1 else ''}"
+        parts = []
+        if transports:
+            parts.append(f"{transports} Transportaufgabe{'n' if transports != 1 else ''}")
+        if checks:
+            parts.append(f"{checks} Kontrolle{'n' if checks != 1 else ''}")
+        summary = ", ".join(parts)
         note = f"; die Frist „{frist}“ ist notiert, wird aber nicht eingeplant" if frist else ""
+        if left_alone:
+            names = ", ".join(left_alone)
+            note += f"; {names} {'wird' if len(left_alone) == 1 else 'werden'} schon von einer anderen Aufgabe bewegt"
         entry = self.logbook.add(
             EntryKind.ZIEL,
             f"Ziel {goal_id} angenommen: „{text.strip()}“, verstanden als: {understood} ({summary}){note}",

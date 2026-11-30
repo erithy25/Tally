@@ -1,0 +1,38 @@
+{
+ "qwen3:8b#27": {
+  "text": "Räum Halle 7 leer.",
+  "antworten": [
+   "{\"verstanden\": false, \"rueckfrage\": \"Halle 7 ist keine gültige Zone.\", \"frist\": \"\", \"schritte\": []}",
+   "{\"verstanden\": false, \"rueckfrage\": \"Halle 7 ist nicht in der Liste der Zonen.\", \"frist\": \"\", \"schritte\": []}"
+  ],
+  "verschiedene_plaene": 1,
+  "gleich_wie_aufnahme": 1
+ },
+ "qwen3:4b#4": {
+  "text": "Halle 2 freimachen, die Kisten kommen in Halle 1.",
+  "antworten": [
+   "{\n  \"verstanden\": false,\n  \"rueckfrage\": \"Das Ziel ist unklar. Bitte spezifiziere, welche Kisten aus Halle 2 in Halle 1 gebracht werden sollen. Es gibt mehrere Kisten in Halle 2 (K1 bis K8).\",\n  \"frist\": \"\",\n  \"schritte\": []\n}",
+   "{\n  \"verstanden\": true,\n  \"rueckfrage\": \"\",\n  \"frist\": \"\",\n  \"schritte\": [\n    {\n      \"aktion\": \"raeumen\",\n      \"von\": \"Halle 2\",\n      \"nach\": \"Halle 1\",\n      \"kiste\": \"\",\n      \"zone\": \"\",\n      \"riskant\": false,\n      \"risiko_grund\": \"\"\n    }\n  ]\n}"
+  ],
+  "verschiedene_plaene": 2,
+  "gleich_wie_aufnahme": 1
+ },
+ "qwen3:4b#26": {
+  "text": "Räum auf.",
+  "antworten": [
+   "{\n  \"verstanden\": false,\n  \"rueckfrage\": \"Das Ziel 'Räum auf.' ist unklar. Bitte nenne, welche Zone du räumen willst und welches Zielort (Lager oder Schleuse).\",\n  \"frist\": \"\",\n  \"schritte\": []\n}",
+   "{\n  \"verstanden\": false,\n  \"rueckfrage\": \"Das Ziel 'Räum auf.' ist unklar. Bitte nenne, welche Zone zu räumen und welches Zielort. Ich kann nur Zonen räumen, Kisten bringen und Zonen prüfen.\",\n  \"frist\": \"\",\n  \"schritte\": []\n}"
+  ],
+  "verschiedene_plaene": 1,
+  "gleich_wie_aufnahme": 1
+ },
+ "qwen3:4b#28": {
+  "text": "Bring Kiste K99 ins Lager.",
+  "antworten": [
+   "{\n  \"verstanden\": false,\n  \"rueckfrage\": \"Das Ziel enthält eine Kiste, die nicht in der Liste steht: K99. Die verfügbaren Kisten sind K1 bis K8 in Halle 2.\",\n  \"frist\": \"\",\n  \"schritte\": []\n}",
+   "{\n  \"verstanden\": false,\n  \"rueckfrage\": \"Das Ziel enthält eine Kiste, die nicht in der Liste steht: K99. Ich kann nur Kisten mit den Nummern von K1 bis K8 in Halle 2 behandeln.\",\n  \"frist\": \"\",\n  \"schritte\": []\n}"
+  ],
+  "verschiedene_plaene": 1,
+  "gleich_wie_aufnahme": 1
+ }
+}

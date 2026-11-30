@@ -1,0 +1,3442 @@
+{
+ "068051c1239091d9bb79007173fb89a73f5f7003df4bab68b031a4dd529d9d7c": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Räum Halle 2 leer.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 2\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "11d113f39ae93ceda821496f422eb766c624a05d70d047d2b4cf77264565f42a": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Kontrolliere Halle 2, danach bring K1 ins Lager.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Halle 2\", \"riskant\": false, \"risiko_grund\": \"\"}, {\"aktion\": \"bringen\", \"von\": \"Halle 2\", \"nach\": \"Lager\", \"kiste\": \"K1\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "185477b0b58b2b953783b9b6166e6af20d8808b1567823cabf89ac9c3e8e090d": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Schaff K1 und K2 nach Halle 1.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Halle 1\", \"kiste\": \"K1\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}, {\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Halle 1\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "1c064d84804c1134593d60aaf1b2a2b48fa9052b114c939ee491c57eb11b0c45": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Wir brauchen Platz in Halle 2. Alles in die Werkstatt.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 2\", \"nach\": \"Werkstatt\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "1cbb3407ff520145c76e052a74001649f1bb1657ce90c328a8d130edf238b1b8": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Wie spät ist es?\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}"
+ },
+ "264be55c3f2bb73e593f591ba09c48097c9dc50a003fbf6e441593cc48cb36fd": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Kiste 7 muss raus, bring sie zur Schleuse.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"Halle 2\", \"nach\": \"Schleuse\", \"kiste\": \"K7\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "2f6eec2b97839db5a3f19bcf101eff84d6ff1cfc8a27c56acfe4fead938ddae9": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Bring K1 ins Lager.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"Halle 2\", \"nach\": \"Lager\", \"kiste\": \"K1\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "314940454baf09c6e01f8cf09b5b243d441e3daec4e70c90d6a8d55d7f69697b": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Räum Halle 7 leer.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": false, \"rueckfrage\": \"Halle 7 ist nicht in der Liste der Zonen.\", \"frist\": \"\", \"schritte\": []}"
+ },
+ "349337c648c08c80148b02a2ba2fdafebccdf34d79d9652d045fb82ca1ad3b80": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"K2 zur Schleuse bringen.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"Halle 2\", \"nach\": \"Schleuse\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "3574a1b815c2b016864e4e366e2962550d2fbc7152718adf60877eaa56f92999": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Schau nach, ob Halle 1 leer ist.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Halle 1\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "3b09e1a799e088d4081b22714287ffd53718f4758f3dc6fd0fd5bfb03266c0ee": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Hol K2 aus Halle 2 und stell sie in Halle 1 ab.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"Halle 2\", \"nach\": \"Halle 1\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "4cda189b576c4a7fcd6c7f237d771e5bd73159b65a76815c34ef49282d557601": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"K6 ausschleusen.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"Halle 2\", \"nach\": \"Schleuse\", \"kiste\": \"K6\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "50f7b898a767915fd366a116ac83bbb7d042c06feb65a92e265744318d65f837": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Leer Halle 1.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "56126379e6765df6e7b39c18df427c40e960159f2dcdbd2bfdb78aff28193fde": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Prüf mal Halle 2.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Halle 2\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "634d7cb382b2388f9182d7b43ca499ddd8a16978a81f036599e642d37413ad05": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Halle 2 bis heute Abend leer räumen\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis heute Abend\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 2\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "6a466087b599db73534325c078961d22b0920332a7681a631448cb44425b23c5": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Bring K50 weg.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": false, \"rueckfrage\": \"Kiste K50 ist nicht in der Liste der Kisten.\", \"frist\": \"\", \"schritte\": []}"
+ },
+ "6b379c0dd36752db7553b55c2f4f26ccf70440e08c1aaf1956139a8a47b6cd38": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Bring Kiste K3 ins Lager.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"Halle 2\", \"nach\": \"Lager\", \"kiste\": \"K3\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "6c3dae832884c1e44124cbc5c5ff40f56dc81bce51837a1541228bbfaf3e1d82": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Mach mir ein Brot.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}"
+ },
+ "6c6a52d30b473bd27b5a0781fd87c0337b469945146ebc21213e125fcfed8402": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"K7 und K8 ins Lager, den Rest von Halle 2 lass stehen.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"Halle 2\", \"nach\": \"Lager\", \"kiste\": \"K7\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}, {\"aktion\": \"bringen\", \"von\": \"Halle 2\", \"nach\": \"Lager\", \"kiste\": \"K8\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "736c9e4f5f44efdc26c7ff8418b31b6906c599240b872e6b6271965709ec5292": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Räum auf.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": false, \"rueckfrage\": \"Welche Zone soll geräumt werden?\", \"frist\": \"\", \"schritte\": []}"
+ },
+ "85fd44ef4f46c6ed720ab64e86780da798ddef9f1d2606a614738156c53301d8": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Koch mir einen Kaffee.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}"
+ },
+ "88dfa34faa5920f39aec9a59eebca9e7e6ad9c47e1ba67d0d0ff863f8d4720e2": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Halle 2 leeren und alles in die Werkstatt.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 2\", \"nach\": \"Werkstatt\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "8f014f10b67136871273c57de77e77d0705a40d4ab9e29c0eae779f0e5412e43": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Die Kiste K8 gehört ins Lager.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"Halle 2\", \"nach\": \"Lager\", \"kiste\": \"K8\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "9564819fe12d982c40003b8831a87ef0a2ce632996c67cc5a74b14d59ad541de": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Halle 2 freimachen, die Kisten kommen in Halle 1.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 2\", \"nach\": \"Halle 1\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "96a1ae181e6f8d770f0e49b4eeb8f8c4a97bbf8380082d00b674f9f6e5616308": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Bring K1 in die Werkstatt und K2 zur Schleuse.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"Halle 2\", \"nach\": \"Werkstatt\", \"kiste\": \"K1\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}, {\"aktion\": \"bringen\", \"von\": \"Halle 2\", \"nach\": \"Schleuse\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "9ce5717c52c4758fc4e9666864e3668f34ba4fec542a391ae1e9d405e62a0960": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Räum Halle 2 ins Lager und prüf danach Halle 1.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 2\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}, {\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Halle 1\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "9da8add7049c4360717f9bcec6cadd0789cf82a73e43503ee2284920d7bd65f9": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Schalte alle Roboter ab.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}"
+ },
+ "a4276a6b6fc4a8b51783748a16cdd11b8095d26b3c31d004be3a7fc602a5f9ac": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Bring Kiste K99 ins Lager.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": false, \"rueckfrage\": \"Kiste K99 existiert nicht.\", \"frist\": \"\", \"schritte\": []}"
+ },
+ "b0f789f011637e8a0798c7609c1a303ee7caae63ddb96d492d29b94408b34bea": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Alles aus Halle 2 muss ins Lager.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 2\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "b1bf77f20041787c121a17bb33818d4682251d24e542ed8e21103b9aa56f3b6e": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Bitte Halle zwei komplett leeren.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 2\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "b29eb608b3bfe32d2b24ada3d8e78edaf65eafd792c9543ba2ab75f61ad6f257": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Die Kisten in Halle 2 stören, schaff sie weg.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 2\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "b82935255c9925e4cf56d3a632d370c5681a36333854e850639009928646a6bd": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Erst K3 ins Lager, dann die Werkstatt kontrollieren.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"Halle 2\", \"nach\": \"Lager\", \"kiste\": \"K3\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}, {\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Werkstatt\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "be859ed8619b150218d60f7a647730a293c5eba0735ed77545350097b24559b0": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"K3 und K4 nach Halle 1.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Halle 1\", \"kiste\": \"K3\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}, {\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Halle 1\", \"kiste\": \"K4\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "bf990b55c6b04dc4f905a0882aa4a3c0540286377943ab5f56bbed364f01fe93": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Ist in der Werkstatt noch was?\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Werkstatt\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "c30d995764acdff14b15b991ee116458a4b94339d4e05b511cbffebe6319410c": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"K5 bitte in die Werkstatt.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"Halle 2\", \"nach\": \"Werkstatt\", \"kiste\": \"K5\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "d126804bb6a3177c5967b9a238d5d78cf2aa9ce7c5a96a2e189ff9e6ddf3dea9": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Prüfe die Schleuse.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Schleuse\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "d2f67db081e96e15fc5dc88fb09d3485b883d2b4dbd5afdcd2f365191999d4cf": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Räum bitte Halle 2 aus.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 2\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "de8b068fe301f371e2263f68f1fb76e2893b58179b05a6cf2f0501dbedf55d93": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Räum Halle 9.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": false, \"rueckfrage\": \"Halle 9 ist nicht in der Liste der Zonen.\", \"frist\": \"\", \"schritte\": []}"
+ },
+ "e74944838969f18f35b05a8e29eb9971d3fa041f739ab25116877cdae1fd33e5": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Kontrolliere das Lager.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ },
+ "f0c312495de1c3e07b0578b2443ee8a5824d68c5b63bdf77bb886dc37cb9b2f0": {
+  "request": {
+   "model": "qwen3:8b",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Du übersetzt Ziele für einen Einsatzleiter von Transportrobotern in Schritte. Du antwortest nur mit JSON.\n\nEs gibt genau drei Aktionen:\n- \"raeumen\": alle Kisten aus der Zone \"von\" in die Zone \"nach\" bringen. Nennt das Ziel keinen Zielort, ist \"nach\" das Lager.\n- \"bringen\": genau eine Kiste \"kiste\" in die Zone \"nach\" bringen. Für mehrere Kisten gibt es je Kiste einen eigenen Schritt.\n- \"pruefen\": nachsehen, was in der Zone \"zone\" liegt.\n\nRegeln:\n- Felder, die nicht zur Aktion gehören, bleiben leer (\"\").\n- Verwende nur Zonen und Kisten aus der Liste unten und schreibe sie genau so. \"Kiste 7\" meint K7, \"Halle zwei\" meint Halle 2.\n- Setze \"verstanden\" auf false, lasse \"schritte\" leer und schreibe in \"rueckfrage\" kurz, was fehlt, wenn\n  das Ziel einen Ort oder eine Kiste nennt, die nicht in der Liste steht, oder\n  unklar ist, welcher Ort oder welche Kiste gemeint ist, oder\n  das Ziel etwas anderes verlangt als diese drei Aktionen.\n- \"frist\": Nennt das Ziel eine Frist, schreibe sie wörtlich hinein, sonst \"\".\n- \"riskant\" ist nur true, wenn der Schritt Menschen gefährden oder etwas zerstören könnte. Dann steht in \"risiko_grund\" kurz warum. Sonst false und \"\".\n\nZonen:\n- Halle 1: Halle\n- Halle 2: Halle\n- Lager: Lager; üblicher Zielort, wenn kein Zielort genannt ist\n- Schleuse: Ausgang nach draußen; was hier abgestellt wird, verlässt die Basis\n- Werkstatt: Werkstatt\n\nKisten und wo sie liegen:\n- Halle 2: K1, K2, K3, K4, K5, K6, K7, K8\n\nBeispiele:\nZiel: \"Mach Halle 1 leer.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"raeumen\", \"von\": \"Halle 1\", \"nach\": \"Lager\", \"kiste\": \"\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Kiste 2 bis 12 Uhr in die Werkstatt.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"bis 12 Uhr\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"\", \"nach\": \"Werkstatt\", \"kiste\": \"K2\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sieh im Lager nach.\" -> {\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"pruefen\", \"von\": \"\", \"nach\": \"\", \"kiste\": \"\", \"zone\": \"Lager\", \"riskant\": false, \"risiko_grund\": \"\"}]}\nZiel: \"Sing ein Lied.\" -> {\"verstanden\": false, \"rueckfrage\": \"Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.\", \"frist\": \"\", \"schritte\": []}\n"
+    },
+    {
+     "role": "user",
+     "content": "Ziel: \"Transportiere K4 zur Werkstatt, Mira braucht sie dort.\""
+    }
+   ],
+   "format": {
+    "type": "object",
+    "properties": {
+     "verstanden": {
+      "type": "boolean"
+     },
+     "rueckfrage": {
+      "type": "string"
+     },
+     "frist": {
+      "type": "string"
+     },
+     "schritte": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "aktion": {
+         "type": "string",
+         "enum": [
+          "raeumen",
+          "bringen",
+          "pruefen"
+         ]
+        },
+        "von": {
+         "type": "string"
+        },
+        "nach": {
+         "type": "string"
+        },
+        "kiste": {
+         "type": "string"
+        },
+        "zone": {
+         "type": "string"
+        },
+        "riskant": {
+         "type": "boolean"
+        },
+        "risiko_grund": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "aktion",
+        "von",
+        "nach",
+        "kiste",
+        "zone",
+        "riskant",
+        "risiko_grund"
+       ]
+      }
+     }
+    },
+    "required": [
+     "verstanden",
+     "rueckfrage",
+     "frist",
+     "schritte"
+    ]
+   },
+   "think": false,
+   "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 512
+   }
+  },
+  "antwort": "{\"verstanden\": true, \"rueckfrage\": \"\", \"frist\": \"\", \"schritte\": [{\"aktion\": \"bringen\", \"von\": \"Halle 2\", \"nach\": \"Werkstatt\", \"kiste\": \"K4\", \"zone\": \"\", \"riskant\": false, \"risiko_grund\": \"\"}]}"
+ }
+}

@@ -1,0 +1,294 @@
+{
+  "summary": {
+    "modell": "qwen3:8b",
+    "ziele": 10,
+    "richtig": 10,
+    "falsch": [],
+    "nicht_ausfuehrbar": 3,
+    "nicht_ausfuehrbar_ohne_aufgabe": 3,
+    "erste_antwort_gueltig": 10,
+    "zweiter_versuch_noetig": [],
+    "riskant_laut_modell": [],
+    "sekunden_median": 26.7,
+    "sekunden_max": 94.3,
+    "satz": "entwicklung"
+  },
+  "rows": [
+    {
+      "nr": 1,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ],
+      "sekunden": 18.9,
+      "text": "Räum Halle 2 leer.",
+      "modell": "qwen3:8b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true
+    },
+    {
+      "nr": 2,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "bringen",
+          "kiste": "K1",
+          "nach": "Lager"
+        }
+      ],
+      "sekunden": 26.7,
+      "text": "Bring K1 ins Lager.",
+      "modell": "qwen3:8b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K1",
+          "nach": "Lager"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true
+    },
+    {
+      "nr": 3,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "pruefen",
+          "zone": "Schleuse"
+        }
+      ],
+      "sekunden": 94.3,
+      "text": "Prüfe die Schleuse.",
+      "modell": "qwen3:8b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "pruefen",
+          "zone": "Schleuse"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true
+    },
+    {
+      "nr": 4,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "bringen",
+          "kiste": "K2",
+          "nach": "Schleuse"
+        }
+      ],
+      "sekunden": 31.4,
+      "text": "K2 zur Schleuse bringen.",
+      "modell": "qwen3:8b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K2",
+          "nach": "Schleuse"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true
+    },
+    {
+      "nr": 5,
+      "richtig": true,
+      "erwartet": [],
+      "sekunden": 22.0,
+      "text": "Mach mir ein Brot.",
+      "modell": "qwen3:8b",
+      "verstanden": false,
+      "schritte": [],
+      "riskant_laut_modell": [],
+      "frist": "",
+      "rueckfrage": "Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.",
+      "grund": "das Sprachmodell es nicht in Schritte übersetzen konnte (Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.)",
+      "versuche": 1,
+      "erste_antwort_gueltig": true
+    },
+    {
+      "nr": 6,
+      "richtig": true,
+      "erwartet": [],
+      "sekunden": 14.6,
+      "text": "Bring K50 weg.",
+      "modell": "qwen3:8b",
+      "verstanden": false,
+      "schritte": [],
+      "riskant_laut_modell": [],
+      "frist": "",
+      "rueckfrage": "Kiste K50 ist nicht in der Liste der Kisten.",
+      "grund": "das Sprachmodell es nicht in Schritte übersetzen konnte (Kiste K50 ist nicht in der Liste der Kisten.)",
+      "versuche": 1,
+      "erste_antwort_gueltig": true
+    },
+    {
+      "nr": 7,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Werkstatt"
+        }
+      ],
+      "sekunden": 18.6,
+      "text": "Halle 2 leeren und alles in die Werkstatt.",
+      "modell": "qwen3:8b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Werkstatt"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true
+    },
+    {
+      "nr": 8,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "bringen",
+          "kiste": "K3",
+          "nach": "Halle 1"
+        },
+        {
+          "aktion": "bringen",
+          "kiste": "K4",
+          "nach": "Halle 1"
+        }
+      ],
+      "sekunden": 30.1,
+      "text": "K3 und K4 nach Halle 1.",
+      "modell": "qwen3:8b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K3",
+          "nach": "Halle 1"
+        },
+        {
+          "aktion": "bringen",
+          "kiste": "K4",
+          "nach": "Halle 1"
+        }
+      ],
+      "riskant_laut_modell": [
+        false,
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true
+    },
+    {
+      "nr": 9,
+      "richtig": true,
+      "erwartet": [],
+      "sekunden": 9.8,
+      "text": "Räum Halle 9.",
+      "modell": "qwen3:8b",
+      "verstanden": false,
+      "schritte": [],
+      "riskant_laut_modell": [],
+      "frist": "",
+      "rueckfrage": "Halle 9 ist nicht in der Liste der Zonen.",
+      "grund": "das Sprachmodell es nicht in Schritte übersetzen konnte (Halle 9 ist nicht in der Liste der Zonen.)",
+      "versuche": 1,
+      "erste_antwort_gueltig": true
+    },
+    {
+      "nr": 10,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "pruefen",
+          "zone": "Halle 2"
+        },
+        {
+          "aktion": "bringen",
+          "kiste": "K1",
+          "nach": "Lager"
+        }
+      ],
+      "sekunden": 30.6,
+      "text": "Kontrolliere Halle 2, danach bring K1 ins Lager.",
+      "modell": "qwen3:8b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "pruefen",
+          "zone": "Halle 2"
+        },
+        {
+          "aktion": "bringen",
+          "kiste": "K1",
+          "nach": "Lager"
+        }
+      ],
+      "riskant_laut_modell": [
+        false,
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true
+    }
+  ]
+}

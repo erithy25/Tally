@@ -8,6 +8,7 @@ import pytest
 
 from simclock import Priority
 from tally import audit
+from tally.dispatch.dispatcher import PlanKonflikt
 from tally.dispatch.erlaubnis import RISIKO_ZIELORTE, risiko
 from tally.dispatch.logbook import EntryKind
 from tally.dispatch.tasks import TaskKind, TaskStatus
@@ -225,3 +226,38 @@ def test_the_checker_catches_an_airlock_order_without_or_before_permission():
     assert (
         audit.orders_without_permission(mission.scene.trace, without, ("L-A",)) == []
     )  # only risky nodes count
+
+
+def test_a_crate_is_never_moved_by_two_tasks_at_once():
+    mission = _mission()
+    dispatcher = mission.dispatcher
+    dispatcher.submit_plan(
+        "K6 ausschleusen.", [Schritt("bringen", kiste="K6", nach="Schleuse")], quelle=QUELLE
+    )
+    before = (len(dispatcher.board), len(dispatcher.logbook), len(dispatcher.goals))
+    with pytest.raises(PlanKonflikt, match="K6 bereits von Aufgabe T1 bewegt wird"):
+        dispatcher.submit_plan("K6 ins Lager", [Schritt("bringen", kiste="K6", nach="Lager")], quelle=QUELLE)
+    twice = [Schritt("bringen", kiste="K1", nach="Lager"), Schritt("bringen", kiste="K6", nach="Lager")]
+    with pytest.raises(PlanKonflikt, match="K6 bereits von Aufgabe T1 bewegt wird"):
+        dispatcher.submit_plan("K1 und K6 ins Lager", twice, quelle=QUELLE)
+    assert (
+        len(dispatcher.board),
+        len(dispatcher.logbook),
+        len(dispatcher.goals),
+    ) == before  # nothing half-done
+    # clearing the hall leaves the crate alone that is already spoken for, and says so
+    dispatcher.submit_plan("Halle 2 räumen", [Schritt("raeumen", von="Halle 2", nach="Lager")], quelle=QUELLE)
+    transports = [t for t in dispatcher.board if t.kind is TaskKind.TRANSPORT]
+    assert sorted(t.item for t in transports) == sorted(f"K{n}" for n in range(1, 9))  # each crate once
+    entry = dispatcher.logbook.of_kind(EntryKind.ZIEL)[-1]
+    assert "(7 Transportaufgaben, 1 Kontrolle); K6 wird schon von einer anderen Aufgabe bewegt" in entry.text
+    _later(mission, 30.0, partial(dispatcher.erlaube, "E1", "Mira"))
+    mission.run_until_done()
+    assert mission.scene.world.items["K6"] == "S-A"
+    assert len(mission.scene.world.items_in_zone("Lager")) == 7
+    assert dispatcher.meldungen == []
+    with pytest.raises(PlanKonflikt, match="K6 schon in Schleuse liegt"):
+        dispatcher.submit_plan(
+            "K6 ausschleusen.", [Schritt("bringen", kiste="K6", nach="Schleuse")], quelle=QUELLE
+        )
+    _checks_pass(mission)

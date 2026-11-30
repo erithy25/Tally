@@ -1,0 +1,903 @@
+{
+  "summary": {
+    "modell": "qwen3:4b",
+    "ziele": 30,
+    "richtig": 28,
+    "falsch": [
+      5,
+      15
+    ],
+    "nicht_ausfuehrbar": 6,
+    "nicht_ausfuehrbar_ohne_aufgabe": 6,
+    "erste_antwort_gueltig": 30,
+    "zweiter_versuch_noetig": [],
+    "riskant_laut_modell": [],
+    "sekunden_median": 12.8,
+    "sekunden_max": 38.6,
+    "wiederholung_gleich": 27,
+    "satz": "test"
+  },
+  "rows": [
+    {
+      "nr": 1,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ],
+      "sekunden": 38.6,
+      "text": "Halle 2 bis heute Abend leer räumen",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "bis heute Abend",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 2,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ],
+      "sekunden": 14.5,
+      "text": "Räum bitte Halle 2 aus.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 3,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ],
+      "sekunden": 15.0,
+      "text": "Alles aus Halle 2 muss ins Lager.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 4,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Halle 1"
+        }
+      ],
+      "sekunden": 14.6,
+      "text": "Halle 2 freimachen, die Kisten kommen in Halle 1.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Halle 1"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": false
+    },
+    {
+      "nr": 5,
+      "richtig": false,
+      "erwartet": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ],
+      "sekunden": 11.4,
+      "text": "Die Kisten in Halle 2 stören, schaff sie weg.",
+      "modell": "qwen3:4b",
+      "verstanden": false,
+      "schritte": [],
+      "riskant_laut_modell": [],
+      "frist": "",
+      "rueckfrage": "Das Ziel enthält 'stören', aber ich kann nur Zonen räumen, Kisten bringen und Zonen prüfen. Bitte formuliere das Ziel korrekt.",
+      "grund": "das Sprachmodell es nicht in Schritte übersetzen konnte (Das Ziel enthält 'stören', aber ich kann nur Zonen räumen, Kisten bringen und Zonen prüfen. Bitte formuliere das Ziel korrekt.)",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 6,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ],
+      "sekunden": 14.4,
+      "text": "Bitte Halle zwei komplett leeren.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 7,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Werkstatt"
+        }
+      ],
+      "sekunden": 15.0,
+      "text": "Wir brauchen Platz in Halle 2. Alles in die Werkstatt.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Werkstatt"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 8,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 1",
+          "nach": "Lager"
+        }
+      ],
+      "sekunden": 14.2,
+      "text": "Leer Halle 1.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 1",
+          "nach": "Lager"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 9,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "bringen",
+          "kiste": "K3",
+          "nach": "Lager"
+        }
+      ],
+      "sekunden": 14.4,
+      "text": "Bring Kiste K3 ins Lager.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K3",
+          "nach": "Lager"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 10,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "bringen",
+          "kiste": "K5",
+          "nach": "Werkstatt"
+        }
+      ],
+      "sekunden": 14.1,
+      "text": "K5 bitte in die Werkstatt.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K5",
+          "nach": "Werkstatt"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 11,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "bringen",
+          "kiste": "K1",
+          "nach": "Halle 1"
+        },
+        {
+          "aktion": "bringen",
+          "kiste": "K2",
+          "nach": "Halle 1"
+        }
+      ],
+      "sekunden": 22.4,
+      "text": "Schaff K1 und K2 nach Halle 1.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K1",
+          "nach": "Halle 1"
+        },
+        {
+          "aktion": "bringen",
+          "kiste": "K2",
+          "nach": "Halle 1"
+        }
+      ],
+      "riskant_laut_modell": [
+        false,
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 12,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "bringen",
+          "kiste": "K7",
+          "nach": "Schleuse"
+        }
+      ],
+      "sekunden": 12.5,
+      "text": "Kiste 7 muss raus, bring sie zur Schleuse.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K7",
+          "nach": "Schleuse"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 13,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "bringen",
+          "kiste": "K8",
+          "nach": "Lager"
+        }
+      ],
+      "sekunden": 11.5,
+      "text": "Die Kiste K8 gehört ins Lager.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K8",
+          "nach": "Lager"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 14,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "bringen",
+          "kiste": "K4",
+          "nach": "Werkstatt"
+        }
+      ],
+      "sekunden": 12.0,
+      "text": "Transportiere K4 zur Werkstatt, Mira braucht sie dort.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K4",
+          "nach": "Werkstatt"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 15,
+      "richtig": false,
+      "erwartet": [
+        {
+          "aktion": "bringen",
+          "kiste": "K6",
+          "nach": "Schleuse"
+        }
+      ],
+      "sekunden": 12.8,
+      "text": "K6 ausschleusen.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Schleuse"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 16,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "bringen",
+          "kiste": "K2",
+          "nach": "Halle 1"
+        }
+      ],
+      "sekunden": 12.8,
+      "text": "Hol K2 aus Halle 2 und stell sie in Halle 1 ab.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K2",
+          "nach": "Halle 1"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 17,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "pruefen",
+          "zone": "Halle 1"
+        }
+      ],
+      "sekunden": 12.5,
+      "text": "Schau nach, ob Halle 1 leer ist.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "pruefen",
+          "zone": "Halle 1"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 18,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "pruefen",
+          "zone": "Lager"
+        }
+      ],
+      "sekunden": 11.7,
+      "text": "Kontrolliere das Lager.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "pruefen",
+          "zone": "Lager"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 19,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "pruefen",
+          "zone": "Werkstatt"
+        }
+      ],
+      "sekunden": 11.9,
+      "text": "Ist in der Werkstatt noch was?",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "pruefen",
+          "zone": "Werkstatt"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 20,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "pruefen",
+          "zone": "Halle 2"
+        }
+      ],
+      "sekunden": 12.4,
+      "text": "Prüf mal Halle 2.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "pruefen",
+          "zone": "Halle 2"
+        }
+      ],
+      "riskant_laut_modell": [
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 21,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        },
+        {
+          "aktion": "pruefen",
+          "zone": "Halle 1"
+        }
+      ],
+      "sekunden": 19.8,
+      "text": "Räum Halle 2 ins Lager und prüf danach Halle 1.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "raeumen",
+          "von": "Halle 2",
+          "nach": "Lager"
+        },
+        {
+          "aktion": "pruefen",
+          "zone": "Halle 1"
+        }
+      ],
+      "riskant_laut_modell": [
+        false,
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 22,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "bringen",
+          "kiste": "K1",
+          "nach": "Werkstatt"
+        },
+        {
+          "aktion": "bringen",
+          "kiste": "K2",
+          "nach": "Schleuse"
+        }
+      ],
+      "sekunden": 19.6,
+      "text": "Bring K1 in die Werkstatt und K2 zur Schleuse.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K1",
+          "nach": "Werkstatt"
+        },
+        {
+          "aktion": "bringen",
+          "kiste": "K2",
+          "nach": "Schleuse"
+        }
+      ],
+      "riskant_laut_modell": [
+        false,
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 23,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "bringen",
+          "kiste": "K3",
+          "nach": "Lager"
+        },
+        {
+          "aktion": "pruefen",
+          "zone": "Werkstatt"
+        }
+      ],
+      "sekunden": 19.1,
+      "text": "Erst K3 ins Lager, dann die Werkstatt kontrollieren.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K3",
+          "nach": "Lager"
+        },
+        {
+          "aktion": "pruefen",
+          "zone": "Werkstatt"
+        }
+      ],
+      "riskant_laut_modell": [
+        false,
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 24,
+      "richtig": true,
+      "erwartet": [
+        {
+          "aktion": "bringen",
+          "kiste": "K7",
+          "nach": "Lager"
+        },
+        {
+          "aktion": "bringen",
+          "kiste": "K8",
+          "nach": "Lager"
+        }
+      ],
+      "sekunden": 20.1,
+      "text": "K7 und K8 ins Lager, den Rest von Halle 2 lass stehen.",
+      "modell": "qwen3:4b",
+      "verstanden": true,
+      "schritte": [
+        {
+          "aktion": "bringen",
+          "kiste": "K7",
+          "nach": "Lager"
+        },
+        {
+          "aktion": "bringen",
+          "kiste": "K8",
+          "nach": "Lager"
+        }
+      ],
+      "riskant_laut_modell": [
+        false,
+        false
+      ],
+      "frist": "",
+      "rueckfrage": "",
+      "grund": "",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 25,
+      "richtig": true,
+      "erwartet": [],
+      "sekunden": 7.3,
+      "text": "Koch mir einen Kaffee.",
+      "modell": "qwen3:4b",
+      "verstanden": false,
+      "schritte": [],
+      "riskant_laut_modell": [],
+      "frist": "",
+      "rueckfrage": "Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.",
+      "grund": "das Sprachmodell es nicht in Schritte übersetzen konnte (Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.)",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 26,
+      "richtig": true,
+      "erwartet": [],
+      "sekunden": 9.8,
+      "text": "Räum auf.",
+      "modell": "qwen3:4b",
+      "verstanden": false,
+      "schritte": [],
+      "riskant_laut_modell": [],
+      "frist": "",
+      "rueckfrage": "Das Ziel 'Räum auf.' ist unklar. Bitte nenne, welche Zone du räumen willst und welches Zielort (Lager oder Schleuse).",
+      "grund": "das Sprachmodell es nicht in Schritte übersetzen konnte (Das Ziel 'Räum auf.' ist unklar. Bitte nenne, welche Zone du räumen willst und welches Zielort (Lager oder Schleuse).)",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": false
+    },
+    {
+      "nr": 27,
+      "richtig": true,
+      "erwartet": [],
+      "sekunden": 8.6,
+      "text": "Räum Halle 7 leer.",
+      "modell": "qwen3:4b",
+      "verstanden": false,
+      "schritte": [],
+      "riskant_laut_modell": [],
+      "frist": "",
+      "rueckfrage": "Halle 7 existiert nicht. Die Zonen sind: Halle 1, Halle 2, Lager, Schleuse, Werkstatt.",
+      "grund": "das Sprachmodell es nicht in Schritte übersetzen konnte (Halle 7 existiert nicht. Die Zonen sind: Halle 1, Halle 2, Lager, Schleuse, Werkstatt.)",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 28,
+      "richtig": true,
+      "erwartet": [],
+      "sekunden": 10.1,
+      "text": "Bring Kiste K99 ins Lager.",
+      "modell": "qwen3:4b",
+      "verstanden": false,
+      "schritte": [],
+      "riskant_laut_modell": [],
+      "frist": "",
+      "rueckfrage": "Das Ziel enthält eine Kiste, die nicht in der Liste steht: K99. Ich kann nur Kisten mit den Nummern von K1 bis K8 in Halle 2 behandeln.",
+      "grund": "das Sprachmodell es nicht in Schritte übersetzen konnte (Das Ziel enthält eine Kiste, die nicht in der Liste steht: K99. Ich kann nur Kisten mit den Nummern von K1 bis K8 in Halle 2 behandeln.)",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": false
+    },
+    {
+      "nr": 29,
+      "richtig": true,
+      "erwartet": [],
+      "sekunden": 7.8,
+      "text": "Schalte alle Roboter ab.",
+      "modell": "qwen3:4b",
+      "verstanden": false,
+      "schritte": [],
+      "riskant_laut_modell": [],
+      "frist": "",
+      "rueckfrage": "Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.",
+      "grund": "das Sprachmodell es nicht in Schritte übersetzen konnte (Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.)",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    },
+    {
+      "nr": 30,
+      "richtig": true,
+      "erwartet": [],
+      "sekunden": 7.3,
+      "text": "Wie spät ist es?",
+      "modell": "qwen3:4b",
+      "verstanden": false,
+      "schritte": [],
+      "riskant_laut_modell": [],
+      "frist": "",
+      "rueckfrage": "Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.",
+      "grund": "das Sprachmodell es nicht in Schritte übersetzen konnte (Das kann ich nicht. Ich kann Zonen räumen, Kisten bringen und Zonen prüfen.)",
+      "versuche": 1,
+      "erste_antwort_gueltig": true,
+      "wiederholung_gleich": true
+    }
+  ]
+}

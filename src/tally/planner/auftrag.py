@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tally.dispatch.dispatcher import Dispatcher
+from tally.dispatch.dispatcher import Dispatcher, PlanKonflikt
 from tally.planner.planer import Planer, PlanErgebnis
 
 
@@ -13,10 +13,16 @@ def gib_ziel(dispatcher: Dispatcher, planer: Planer, text: str) -> PlanErgebnis:
     nothing is executed.
     """
     ergebnis = planer.plane(text, dispatcher.weltwissen())
-    if ergebnis.verstanden:
+    if not ergebnis.verstanden:
+        dispatcher.reject_goal(text, ergebnis.grund, ergebnis.rueckfrage)
+        return ergebnis
+    try:
         dispatcher.submit_plan(
             text, ergebnis.schritte, quelle=f"das Sprachmodell {ergebnis.modell}", frist=ergebnis.frist
         )
-    else:
+    except PlanKonflikt as exc:
+        ergebnis.verstanden = False
+        ergebnis.grund = str(exc)
+        ergebnis.rueckfrage = "Das passt nicht zur aktuellen Lage. Bitte das Ziel anpassen."
         dispatcher.reject_goal(text, ergebnis.grund, ergebnis.rueckfrage)
     return ergebnis

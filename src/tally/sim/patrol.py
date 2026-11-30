@@ -109,13 +109,16 @@ class Patrol:
         )
 
 
-def run_patrol_scene(seed: int, *, with_failure: bool = True, until_s: float = 600.0) -> Scenario:
+def run_patrol_scene(
+    seed: int, *, with_failure: bool = True, until_s: float = 600.0, fleet: str = "standard"
+) -> Scenario:
     """The phase-1 standard run: full scene, random drives, optionally one random breakdown."""
-    from tally.scenario import DEFAULT_FLEET, build_scenario
+    from tally.scenario import FLEETS, build_scenario
     from tally.sim.failures import random_failure
 
-    failures = [random_failure(seed, [spec.serial_number for spec in DEFAULT_FLEET])] if with_failure else []
-    scene = build_scenario(seed, failures=failures)
+    robots = FLEETS[fleet]
+    failures = [random_failure(seed, [spec.serial_number for spec in robots])] if with_failure else []
+    scene = build_scenario(seed, fleet=robots, failures=failures)
     Patrol(scene.sim, scene.bus, scene.site, seed).start()
     scene.run(until_s)
     return scene

@@ -23,6 +23,18 @@ DEFAULT_FLEET: tuple[RobotSpec, ...] = (
     RobotSpec("scout-1", "Lumen", "Scout 1", speed_mps=1.6, capabilities=(INSPECT,), home="P5"),
 )
 
+# The fleet of the MVP acceptance (phase 5): still five robots, but two of them can inspect. With a single
+# inspector, losing it made every final check impossible, which measured the fleet list, not the dispatcher.
+ACCEPTANCE_FLEET: tuple[RobotSpec, ...] = (
+    RobotSpec("atlas-1", "Nordbot", "Atlas 1", speed_mps=1.2, capabilities=(TRANSPORT,), home="P1"),
+    RobotSpec("atlas-2", "Nordbot", "Atlas 2", speed_mps=1.2, capabilities=(TRANSPORT,), home="P2"),
+    RobotSpec("mule-1", "Ferrum", "Mule 1", speed_mps=0.8, capabilities=(TRANSPORT,), home="P3"),
+    RobotSpec("scout-2", "Lumen", "Scout 2", speed_mps=1.6, capabilities=(INSPECT,), home="P4"),
+    RobotSpec("scout-1", "Lumen", "Scout 1", speed_mps=1.6, capabilities=(INSPECT,), home="P5"),
+)
+
+FLEETS: dict[str, tuple[RobotSpec, ...]] = {"standard": DEFAULT_FLEET, "abnahme": ACCEPTANCE_FLEET}
+
 DEFAULT_PEOPLE: tuple[HumanSpec, ...] = (
     HumanSpec("m1", "Mira", "Technik", start=walk_node_of("W-A"), places=("W-A", "H1-A", "H1-B", "S-A")),
     HumanSpec("m2", "Jonas", "Logistik", start=walk_node_of("L-B"), places=("L-A", "L-B", "L-C", "H2-B")),

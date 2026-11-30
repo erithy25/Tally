@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+import socket
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from typing import Any
 
 import jsonschema
@@ -10,6 +11,7 @@ import pytest
 
 from tally.experiments.phase2 import measure
 from tally.experiments.phase2b import VARIANTS
+from tally.experiments.phase5 import ABNAHME
 from tally.vda5050.schemas import SCHEMA_NAMES, load_schema
 
 
@@ -31,18 +33,56 @@ def schema_errors() -> Callable[[Iterable[Mapping[str, Any]]], list[str]]:
     return check
 
 
+NETZ_VERSUCHE: list[str] = []  # every connection a test tried to open (all of them are refused)
+NETZ_VERSUCHE_BEI_MESSUNG: dict[str, int] = {}  # variant -> connection attempts made while measuring it
+
+
 @pytest.fixture(scope="session")
 def measured_runs() -> Callable[[str], list[dict[str, Any]]]:
-    """The 100 measured missions (seeds 0 to 99) of a variant of ``tally.experiments.phase2b.VARIANTS``.
+    """The 100 measured missions (seeds 0 to 99) of a variant.
 
-    "C" is the current default (second access per bay, orphaned tasks first), "A" the state of phase 2.
-    Each variant is measured once per test session, however many tests ask for it.
+    "A", "B", "C" are the variants of ``tally.experiments.phase2b.VARIANTS`` ("C" is the default of phase
+    2b, "A" the state of phase 2). "ABNAHME" is the MVP acceptance of phase 5: two inspectors and the goal
+    given as a sentence. Each variant is measured once per test session, however many tests ask for it.
     """
     cache: dict[str, list[dict[str, Any]]] = {}
 
     def get(variant: str) -> list[dict[str, Any]]:
         if variant not in cache:
-            cache[variant] = [measure(seed, **VARIANTS[variant]) for seed in range(100)]
+            options = ABNAHME if variant == "ABNAHME" else VARIANTS[variant]
+            before = len(NETZ_VERSUCHE)
+            cache[variant] = [measure(seed, **options) for seed in range(100)]
+            NETZ_VERSUCHE_BEI_MESSUNG[variant] = len(NETZ_VERSUCHE) - before
         return cache[variant]
 
     return get
+
+
+@pytest.fixture(scope="session")
+def netz_versuche_bei_messung() -> dict[str, int]:
+    return NETZ_VERSUCHE_BEI_MESSUNG
+
+
+class NetzGesperrt(OSError):
+    """Raised when a test tries to open a network connection."""
+
+
+@pytest.fixture(scope="session", autouse=True)
+def kein_netz() -> Iterator[None]:
+    """No test may open a network connection, not even to this machine (criterion H3.5).
+
+    Tally must work offline, and the tests must work without a running Ollama. Every ``connect`` in the test
+    process fails loudly. Tests that need a server or a browser start them as separate processes.
+    """
+
+    def refuse(self: socket.socket, address: object, *args: object) -> None:
+        NETZ_VERSUCHE.append(repr(address))
+        raise NetzGesperrt(f"Netzwerkverbindung in Tests gesperrt: {address!r}")
+
+    original = (socket.socket.connect, socket.socket.connect_ex)
+    socket.socket.connect = refuse  # type: ignore[method-assign, assignment]
+    socket.socket.connect_ex = refuse  # type: ignore[method-assign, assignment]
+    try:
+        yield
+    finally:
+        socket.socket.connect, socket.socket.connect_ex = original  # type: ignore[method-assign]

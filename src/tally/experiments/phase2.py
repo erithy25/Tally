@@ -22,7 +22,8 @@ from tally import audit
 from tally.dispatch.eingriff import auswertung, lauf_einstufung
 from tally.dispatch.logbook import EntryKind, LogEntry
 from tally.dispatch.tasks import TaskStatus
-from tally.mission import Mission, build_mission
+from tally.mission import STANDARD_GOAL, Mission, build_mission
+from tally.scenario import FLEETS
 from tally.world.sitemap import User
 
 MAX_S = 3600.0
@@ -85,14 +86,32 @@ def measure(
     max_s: float = MAX_S,
     second_access: bool = True,
     prefer_orphans: bool = True,
+    fleet: str = "standard",
+    satz: str | None = None,
 ) -> dict[str, Any]:
+    """Run one mission and return everything the criteria need.
+
+    ``satz`` gives the goal as a sentence, translated by the main model from its recorded answer; without it
+    the structured standard goal ("clear Halle 2 into the Lager") is used.
+    """
     mission = build_mission(
         seed,
         with_failure=with_failure,
         handle_failures=handle_failures,
         second_access=second_access,
         prefer_orphans=prefer_orphans,
+        fleet=FLEETS[fleet],
+        goal=None if satz is not None else STANDARD_GOAL,
     )
+    if satz is not None:
+        from tally.experiments.phase3 import kassette_fuer
+        from tally.planner.auftrag import gib_ziel
+        from tally.planner.modell import Wiedergabe
+        from tally.planner.planer import HAUPTMODELL, Planer
+
+        ergebnis = gib_ziel(mission.dispatcher, Planer(Wiedergabe(kassette_fuer(HAUPTMODELL))), satz)
+        if not ergebnis.verstanden:
+            raise RuntimeError(f"the recorded model answer did not accept {satz!r}: {ergebnis.grund}")
     allocation_checks = _watch_allocations(mission)
     end = mission.run_until_done(max_s)
     dispatcher, scene = mission.dispatcher, mission.scene
@@ -112,8 +131,10 @@ def measure(
             reassigned = (
                 next((c for c in after[1:] if c.status is TaskStatus.ZUGETEILT), None) if reopened else None
             )
+            reports = [m for m in dispatcher.meldungen if m.task == entry.task]
             orphan = {
                 "task": entry.task,
+                "ursache": reports[-1].data.get("ursache") if reports else None,
                 "reopened": reopened,
                 "reassign_delay_s": None if reassigned is None else reassigned.t - entry.t,
                 "reassigned_to": None if reassigned is None else reassigned.robot,

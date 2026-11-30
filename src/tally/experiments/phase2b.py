@@ -20,7 +20,7 @@ from typing import Any
 
 from tally.experiments.phase2 import measure, summarize
 
-VARIANTS: dict[str, dict[str, bool]] = {
+VARIANTS: dict[str, dict[str, Any]] = {
     "A": {"second_access": False, "prefer_orphans": False},
     "B": {"second_access": False, "prefer_orphans": True},
     "C": {"second_access": True, "prefer_orphans": True},

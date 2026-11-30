@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from tally.dispatch.dispatcher import Dispatcher, Goal
 from tally.scenario import DEFAULT_FLEET, Scenario, build_scenario
 from tally.sim.failures import Failure, random_failure
+from tally.sim.robot import RobotSpec
 from tally.world.sites import basis_alpha
 
 STANDARD_GOAL = ("Halle 2", "Lager")
@@ -41,6 +42,7 @@ def build_mission(
     goal: tuple[str, str] | None = STANDARD_GOAL,
     second_access: bool = True,
     prefer_orphans: bool = True,
+    fleet: Sequence[RobotSpec] = DEFAULT_FLEET,
 ) -> Mission:
     """Standard scene, dispatcher started, goal "clear Halle 2 into the Lager" submitted at time 0
     (``goal=None``: no goal yet, e.g. because it will be given as a sentence).
@@ -50,10 +52,15 @@ def build_mission(
     ``prefer_orphans=False`` restore the map and the allocation rule of phase 2 (before/after comparisons).
     """
     if failures is None:
-        serials = [spec.serial_number for spec in DEFAULT_FLEET]
+        serials = [spec.serial_number for spec in fleet]
         failures = [random_failure(seed, serials)] if with_failure else []
     scene = build_scenario(
-        seed, site=basis_alpha(second_access), failures=failures, last_will=last_will, start=False
+        seed,
+        site=basis_alpha(second_access),
+        fleet=fleet,
+        failures=failures,
+        last_will=last_will,
+        start=False,
     )
     dispatcher = Dispatcher(
         scene.sim,
