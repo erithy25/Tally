@@ -286,8 +286,14 @@ class Dispatcher:
 
     def _on_human(self, _topic: str, payload: Payload) -> None:
         human_id = payload.get("humanId")
-        if isinstance(human_id, str):
-            self.humans[human_id] = payload
+        if not isinstance(human_id, str):
+            return
+        self.humans[human_id] = payload
+        loads = payload.get("loads")
+        if isinstance(loads, list):  # a person on a task reports what they carry
+            for item in loads:
+                if isinstance(item, str) and item in self.inventory:
+                    self.inventory[item] = carried_by(human_id)
 
     def _update_inventory(self, view: RobotView, state: State) -> None:
         if view.task_id is None:
@@ -1564,6 +1570,14 @@ class Dispatcher:
             return ("wartet" if waiting else "parkt"), f"fährt zum Parkplatz {view.spec.home}{suffix}"
         return "frei", f"frei bei {self._node(view)}"
 
+    def _loads(self, view: RobotView) -> Sequence[str | None]:
+        """What ``view`` carries. A broken-down robot no longer reports, so for it the dispatcher's own
+        books count (a person may have taken the crate off it since)."""
+        if view.failed:
+            on_board = carried_by(view.serial)
+            return sorted(item for item, location in self.inventory.items() if location == on_board)
+        return [load.load_id for load in view.state.loads] if view.state else []
+
     def snapshot(self) -> dict[str, Any]:
         """Everything a screen needs, as plain data."""
         robots = []
@@ -1582,7 +1596,7 @@ class Dispatcher:
                     "activity": activity,
                     "task": view.task_id,
                     "stateOfCharge": view.state.power_supply.state_of_charge if view.state else None,
-                    "loads": [load.load_id for load in view.state.loads] if view.state else [],
+                    "loads": self._loads(view),
                 }
             )
         humans = [

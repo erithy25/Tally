@@ -338,6 +338,12 @@ def test_with_the_crate_in_hand_geht_nicht_is_refused():
     assert states[-1]["task"] == {"taskId": "T4", "phase": "traegt"}
     assert states[-1]["loads"] == ["K4"]
     assert "task" not in states[0]  # without a task the message is the one of the MVP
+    # the dispatcher's books follow: the crate is with Mira, no longer on the dead robot
+    mission.run(mission.scene.sim.now + 1.5)
+    snapshot = mission.dispatcher.snapshot()
+    assert snapshot["inventory"]["K4"] == "@m1"
+    assert next(robot for robot in snapshot["robots"] if robot["id"] == "atlas-2")["loads"] == []
+    assert next(human for human in snapshot["humans"] if human["id"] == "m1")["loads"] == ["K4"]
 
 
 # --------------------------------------------------------------------------------------------- the world
@@ -361,6 +367,7 @@ def test_the_snapshot_for_the_screen_carries_the_task_the_person_and_the_sentenc
     mission = _mission(Verhalten.BILDSCHIRM)
     mission.run(70.0)
     snapshot = mission.dispatcher.snapshot()
+    assert next(robot for robot in snapshot["robots"] if robot["id"] == "atlas-2")["loads"] == ["K4"]
     (aufgabe,) = snapshot["menschAufgaben"]
     assert (aufgabe["task"], aufgabe["mensch"], aufgabe["menschName"], aufgabe["status"]) == (
         "T4",
