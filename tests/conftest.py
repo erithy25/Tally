@@ -14,6 +14,7 @@ from tally.experiments.phase2b import VARIANTS
 from tally.experiments.phase5 import ABNAHME
 from tally.experiments.phase7 import AUFBAUTEN
 from tally.experiments.phase9 import AUFBAUTEN as AUFBAUTEN_PHASE9
+from tally.experiments.phase9b import AUFBAUTEN as AUFBAUTEN_PHASE9B
 from tally.vda5050.schemas import SCHEMA_NAMES, load_schema
 
 
@@ -47,13 +48,16 @@ def measured_runs() -> Callable[[str], list[dict[str, Any]]]:
     2b, "A" the state of phase 2). "ABNAHME" is the MVP acceptance of phase 5: two inspectors and the goal
     given as a sentence. "P7-C" and "P7-ABNAHME" are the same two set-ups with guided tasks for people
     (phase 7); "P9-C" and "P9-ABNAHME" add the relocation of crates out of blocked pick-up bays (phase 9).
+    "P9B-C" and "P9B-ABNAHME" give relocated crates priority (phase 9b).
     Each variant is measured once per test session, however many tests ask for it.
     """
     cache: dict[str, list[dict[str, Any]]] = {}
 
     def get(variant: str) -> list[dict[str, Any]]:
         if variant not in cache:
-            if variant.startswith("P9-"):
+            if variant.startswith("P9B-"):
+                options = AUFBAUTEN_PHASE9B[variant.removeprefix("P9B-")]
+            elif variant.startswith("P9-"):
                 options = AUFBAUTEN_PHASE9[variant.removeprefix("P9-")]
             elif variant.startswith("P7-"):
                 options = AUFBAUTEN[variant.removeprefix("P7-")]

@@ -125,7 +125,7 @@ Tally die schwersten Brocken (Verkehrsregelung, alle Fassungen der Norm) nicht s
 | Versteht ein Fremder den Bildschirm in 2 Minuten? (H8.8) | 8 | du, mit einer Testperson |
 | Läuft `Tally starten.bat` unter Windows? | 8 | du, per Doppelklick |
 | Lädt das echte Ollama das Modell beim Start und hält es geladen? | 8 | du, rund 8 Minuten (Anleitung im Bericht) |
-| Umgelagerte Kiste im Abnahme-Aufbau im Median nach 468 s im Lager statt höchstens 420 s (H9.3) | 9 | Vorrang für umgelagerte Kisten; nicht gebaut |
+| Umgelagerte Kiste im Abnahme-Aufbau im Median nach 468 s im Lager statt höchstens 420 s (H9.3) | 9 | nachgebessert in Phase 9b (Vorrang, jetzt 353 s); H9.3 bleibt für Phase 9 als verfehlt stehen |
 | Menschen auf der Fahrspur ohne Schutz | 7 | Verkehrsregelung oder Sperrung; nicht gebaut |
 | Vermeidbare Eingriffe bleiben bei 4 von 100 | 9 | zweite Andock-Stelle je Stellplatz; nicht gebaut |
 | Neuvergabe binnen 2 s (H2.2) und gleiche Modell-Antwort bei Wiederholung (H3.4) | 2, 3 | bleiben verfehlt, wie dokumentiert |

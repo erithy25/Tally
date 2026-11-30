@@ -64,8 +64,9 @@ steht im [Abschlussbericht](docs/abschlussbericht.md).
   der Roboter, Verschlüsselung. Siehe [Phase 10](docs/phasen/phase-10-ergebnis.md).
 - **Drei vorab festgelegte Kriterien sind verfehlt** und bleiben als solche in den Tests stehen: Neuvergabe
   binnen 2 Sekunden (Phase 2), gleiche Modell-Antwort bei Wiederholung (Phase 3) und die Zeit, bis eine
-  umgelagerte Kiste im Lager steht (Phase 9: Median 468 s statt höchstens 420 s). Ein weiteres ist wörtlich
-  verfehlt (Phase 4, Adressen im gebauten Bildschirm).
+  umgelagerte Kiste im Lager steht (Phase 9: Median 468 s statt höchstens 420 s). Das dritte ist mit einer
+  neuen Regel in Phase 9b nachgebessert (jetzt 353 s); das Kriterium von Phase 9 bleibt trotzdem als verfehlt
+  stehen. Ein weiteres ist wörtlich verfehlt (Phase 4, Adressen im gebauten Bildschirm).
 
 ## Ausprobieren
 
@@ -172,6 +173,7 @@ Ergebnis dokumentiert, auch wo es negativ war.
 | 7 Aufgaben für Menschen | Geführte Aufgabe statt Meldung, Antworten am Bildschirm | [vorab](docs/phasen/phase-7-vorab.md) | [8 von 8 bestätigt](docs/phasen/phase-7-ergebnis.md) |
 | 8 Bildschirm für Fremde | Namen auf der Karte, Legende, Modell vorladen, Start mit Doppelklick | [vorab](docs/phasen/phase-8-vorab.md) | [7 bestätigt, 1 offen (Test mit einer Person)](docs/phasen/phase-8-ergebnis.md) |
 | 9 Blockierter Abholort | Ein Mensch lagert um, ein Roboter fährt weiter | [vorab](docs/phasen/phase-9-vorab.md) | [6 bestätigt, 1 zum Teil widerlegt](docs/phasen/phase-9-ergebnis.md) |
+| 9b Nachbesserung | Vorrang für umgelagerte Kisten | [vorab](docs/phasen/phase-9b-vorab.md) | [5 von 5 bestätigt](docs/phasen/phase-9b-ergebnis.md) |
 | 10 Echte Roboter-Sprache | Echter MQTT-Vermittler, fremder Roboter nach VDA 5050 | [vorab](docs/phasen/phase-10-vorab.md) | [7 von 7 bestätigt](docs/phasen/phase-10-ergebnis.md) |
 
 Die Regel für die Kennzahl "Eingriffe durch Menschen" steht in
@@ -226,7 +228,7 @@ Mensch ──Satz──▶ Sprachmodell ──Plan──▶ Prüfung ──Schri
 uv run pytest
 ```
 
-Die Testsuite braucht rund 15 Minuten, weil die Abnahmetests je Phase 100 Läufe messen. Der
+Die Testsuite braucht rund 17 Minuten, weil die Abnahmetests je Phase 100 Läufe messen. Der
 Testprozess selbst öffnet keine Netzwerkverbindung. Der Browser-Test und der Test mit dem fremden Roboter
 starten dafür eigene Prozesse; sie werden übersprungen, wo Browser, Mosquitto oder Node fehlen.
 
