@@ -140,3 +140,65 @@ uv run pytest tests/test_phase8.py tests/test_bildschirm.py
 ```bash
 uv run tally serve --wiedergabe --oeffnen
 ```
+
+## Nachtrag vom 2026-12-01: Start unter Windows und Vorladen gegen das echte Ollama
+
+Zwei Läufe auf dem Windows-11-PC mit RTX 3060 Ti (8192 MiB, Treiber 610.88), Ollama 0.40.19, `qwen3:8b`
+(Digest `500a1f067a9f`), Stand `main` nach Phase 10 (Commit `0f4a144`), Standardbrowser Google Chrome. Gestartet
+wurde jeweils über eine Verknüpfung auf dem Desktop, die auf `Tally starten.bat` im Hauptordner zeigt. Die
+Tabellen oben bleiben unverändert; dieser Nachtrag ergänzt, was dort als "nicht unter Windows gelaufen" und
+"nicht gegen das echte Ollama gelaufen" steht.
+
+**In beiden Läufen ging der Bildschirm im Browser von selbst auf, und das Modell lag danach vollständig im
+Grafikspeicher und blieb auf "geladen halten" stehen.** Repariert werden musste nichts.
+
+| | Lauf 1: Ollama lief schon | Lauf 2: Ollama lief nicht |
+|---|---:|---:|
+| Zeitpunkt | 2026-11-30, gegen 22:45 | 2026-12-01, 00:36 |
+| Ausgangslage Ollama | lief (Symbol in der Taskleiste), Modell nicht geladen | alle Ollama-Prozesse beendet, Port 11434 frei |
+| Grafikspeicher vorher | 0 MiB | 0 MiB |
+| Ollama antwortet | lief bereits | nach 8,4 s |
+| Tally antwortet (`/api/zustand`) | nach 6 s | nach 8,4 s |
+| Browserfenster "Tally Leitstand" offen | nach 8 s | nach 9,9 s |
+| Modell geladen laut `/api/ps` | nach 14 s | nach 16,6 s |
+| Ladedauer, wie Tally sie meldet (`modellLaden.dauer_s`) | nicht abgelesen | 7,4 s |
+| `size_vram` / `size` | 5 586 592 726 / 5 586 592 726 Byte | 5 586 592 726 / 5 586 592 726 Byte |
+| `ollama ps` | `100% GPU`, `UNTIL Forever` | `100% GPU`, `UNTIL Forever` |
+| Grafikspeicher nachher | 5471 MiB | 5471 MiB |
+
+Alle Zeiten zählen ab dem Start der Verknüpfung und stammen aus einer Abfrage von außen, in Lauf 1 jede
+Sekunde, in Lauf 2 alle 0,7 s. Sie sind also höchstens so genau.
+
+Zu Lauf 2:
+
+- Die Datei startete Ollama selbst (`ollama serve`, eigenes verkleinertes Fenster "Ollama"). Das Symbol in der
+  Taskleiste gibt es in diesem Fall nicht; wer das Fenster "Ollama" schließt, beendet Ollama.
+- Tally meldete beim ersten Abruf `modellLaden.status = "laedt"` und 8 s später `"bereit"`. Eine Fehlermeldung
+  "Ollama nicht erreichbar" erschien in den abgefragten Zuständen nicht.
+
+Was das für die Hypothesen heißt:
+
+- **H8.6 (Doppelklick):** Die Datei ist jetzt unter Windows gelaufen, zweimal, beide Male bis zum offenen
+  Bildschirm. Gestartet habe ich sie über die Verknüpfung durch ein Programm, nicht mit der Maus.
+- **H8.4 (Vorladen):** Gegen das echte Ollama bestätigt ist: Das Laden beginnt beim Start ohne Eingabe, das
+  Modell liegt zu 100 % auf der Grafikkarte, und Ollama führt es mit `UNTIL Forever`. Nicht geprüft sind die
+  Schritte 3 und 4 der Anleitung oben (siehe unten).
+- **Die 87 s aus Phase 6 sind hier nicht aufgetreten.** Das Laden dauerte 7,4 s (Lauf 2). Das Modell war
+  allerdings kurz vorher schon einmal geladen; nach einem Neustart des Rechners ist nicht gemessen.
+
+Nicht geprüft:
+
+- **Antwortzeit des ersten Satzes** nach dem Vorladen (Schritt 3 der Anleitung). Es wurde kein Ziel eingegeben.
+- **Sechs Minuten Pause, dann ein Satz** (Schritt 4). `UNTIL Forever` spricht dafür, gewartet habe ich nicht.
+- **Ladebalken und gesperrtes Eingabefeld** im Browser. Geprüft ist der Zustand, den Tally meldet, und der Titel
+  des Browserfensters, nicht das Bild.
+- **Laden nach einem Neustart des Rechners** (echter Kaltstart).
+- **Die Fehlerzweige der Datei:** `uv` fehlt, Ollama ist nicht installiert (Start mit gespeicherten Antworten),
+  Modell fehlt.
+- **Der allererste Start** ohne eingerichtete Umgebung und der Start ohne Internet. Die Umgebung war bei beiden
+  Läufen schon eingerichtet.
+- **Ein anderer Standardbrowser** als Chrome und eine Sicherheitsabfrage von Windows; beides trat nicht auf.
+- **Start, während Tally schon läuft.** Außerhalb der Datei beobachtet: Solange ein älteres Tally lief, scheiterte
+  `uv sync` nach einer Aktualisierung, weil `tally.exe` gesperrt war. Was die Datei in dieser Lage anzeigt, ist
+  nicht geprüft.
+- **H8.8 bleibt offen.** Je Fall gibt es nur einen Lauf.
