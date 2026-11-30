@@ -1,0 +1,174 @@
+{
+  "runs": 100,
+  "h2_1": {
+    "failures": 100,
+    "detected": 100,
+    "silent_delay_s": {
+      "n": 64,
+      "min": 6.547,
+      "median": 7.007,
+      "max": 7.484
+    },
+    "fatal_delay_s": {
+      "n": 36,
+      "min": 0.02,
+      "median": 0.02,
+      "max": 0.02
+    },
+    "false_alarms": 0
+  },
+  "h2_2": {
+    "runs_with_all_tasks_ended": 100,
+    "runs_idle_at_end": 100,
+    "failed_robot_had_a_task": 65,
+    "task_blocked_at_once": 29,
+    "task_reopened": 36,
+    "reopened_then_reassigned": 32,
+    "reassigned_within_limit": 1,
+    "reassign_delay_s": {
+      "n": 32,
+      "min": 0.007,
+      "median": 38.66,
+      "max": 185.11
+    },
+    "reopened_then_blocked": 4,
+    "reopened_never_ended": 0
+  },
+  "h2_3": {
+    "dispatcher_messages": 1329,
+    "unexplained_messages": 0,
+    "unexplained_task_changes": 0,
+    "decisions_without_reason": 0,
+    "entries": {
+      "Ziel": 100,
+      "Zuteilung": 889,
+      "Erledigt": 856,
+      "Ausfall": 100,
+      "Sperrung": 155,
+      "Meldung": 44,
+      "Parken": 336,
+      "Beobachtung": 100,
+      "Umleitung": 72,
+      "Neuvergabe": 32
+    }
+  },
+  "h2_4": {
+    "allocations": 921,
+    "mismatches": 2,
+    "mismatch_share": 0.002171552660152009,
+    "mismatches_without_undetected_failure": 0
+  },
+  "h2_6": {
+    "occupancy_violations": 0
+  },
+  "descriptive": {
+    "end_s": {
+      "n": 100,
+      "min": 430.0,
+      "median": 615.0,
+      "max": 845.0
+    },
+    "crates_in_store": {
+      "5": 4,
+      "6": 3,
+      "7": 26,
+      "8": 67
+    },
+    "crates_in_store_mean": 7.56,
+    "runs_with_meldung": 33,
+    "eingriffe": {
+      "laeufe": {
+        "nötig": 29,
+        "kein Eingriff": 67,
+        "vermeidbar": 4
+      },
+      "meldungen": {
+        "nötig": 29,
+        "vermeidbar": 15
+      },
+      "meldungen_nach_ursache": {
+        "ladung_auf_ausgefallenem_roboter": 29,
+        "abholort_gesperrt": 15
+      },
+      "vermeidbare_meldungen_wodurch": {
+        "Anlage": 15
+      },
+      "vermeidbare_laeufe_wodurch": {
+        "Anlage": 4
+      }
+    },
+    "meldung_reasons": {
+      "Ladung liegt auf dem ausgefallenen Roboter": 29,
+      "Abholort durch den ausgefallenen Roboter gesperrt": 15
+    }
+  },
+  "h5_3": {
+    "failed_robot_had_a_task": 65,
+    "blocked_at_once": 29,
+    "reopened": 36,
+    "reassigned": 32,
+    "reassigned_and_done": 32,
+    "reopened_not_reassigned": [
+      {
+        "task": "T7",
+        "final": "blockiert",
+        "ursache": "abholort_gesperrt"
+      },
+      {
+        "task": "T1",
+        "final": "blockiert",
+        "ursache": "abholort_gesperrt"
+      },
+      {
+        "task": "T1",
+        "final": "blockiert",
+        "ursache": "abholort_gesperrt"
+      },
+      {
+        "task": "T4",
+        "final": "blockiert",
+        "ursache": "abholort_gesperrt"
+      }
+    ],
+    "reassign_delays_s": [
+      0.0,
+      4.6,
+      5.4,
+      9.7,
+      9.9,
+      15.4,
+      16.4,
+      17.7,
+      18.0,
+      18.2,
+      18.4,
+      22.0,
+      23.2,
+      26.4,
+      30.4,
+      37.9,
+      39.4,
+      42.9,
+      44.7,
+      45.9,
+      46.7,
+      47.3,
+      54.7,
+      56.9,
+      73.7,
+      83.3,
+      106.2,
+      107.5,
+      110.5,
+      132.3,
+      133.1,
+      185.1
+    ]
+  },
+  "without_failure": {
+    "runs": 20,
+    "false_alarms": 0,
+    "crates_in_store_mean": 8.0,
+    "end_s_median": 545.0
+  }
+}

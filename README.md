@@ -2,65 +2,147 @@
 
 Offline-Einsatzleiter für gemischte Teams aus Robotern und Menschen. Läuft ohne Internet auf einem normalen
 Rechner und koordiniert selbstständig: Ziel in normaler Sprache rein, Aufgaben an Roboter verteilen, bei
-Ausfällen neu verteilen, jede Entscheidung mit Grund ins Logbuch schreiben.
+Ausfällen neu verteilen, jede Entscheidung mit Grund ins Logbuch schreiben, bei riskanten Schritten vorher
+fragen.
 
 Gedacht für Orte ohne verlässliches Netz: eine Mars-Basis (4 bis 24 Minuten Funkverzögerung je Richtung),
 auf der Erde Minen, Schiffe, Bohrinseln und große Lager.
 
-**Stand: Phase 0 bis 2b abgeschlossen** (von 0 bis 5). Es gibt die simulierte Anlage mit 5 Robotern und
-2 Menschen und den Einsatzleiter mit Ausfallerkennung, Neuvergabe und Logbuch. Es fehlen noch: Eingabe in
-normaler Sprache, Erlaubnis-Abfrage und der Bildschirm. Alles ist reine Simulation, es gibt keine
-Hardware-Anbindung.
+**Stand: Die erste Version (MVP) ist fertig und abgenommen.** Alles ist reine Simulation; es gibt keine
+Anbindung an echte Roboter.
+
+## Was die erste Version kann
+
+| Der Auftrag verlangte | Stand | Beleg |
+|---|---|---|
+| 5 simulierte Roboter und 2 simulierte Menschen laufen auf einer Karte | erfüllt | [Phase 5](docs/phasen/phase-5-ergebnis.md) |
+| Ein Ziel in normaler Sprache wird eingegeben, zerlegt und verteilt | erfüllt | [Phase 3](docs/phasen/phase-3-ergebnis.md), [Phase 5](docs/phasen/phase-5-ergebnis.md) |
+| Ein zufällig ausgefallener Roboter wird erkannt und seine Aufgabe neu vergeben | erfüllt | [Phase 5](docs/phasen/phase-5-ergebnis.md) |
+| Jede Entscheidung steht im Logbuch | erfüllt | [Phase 2](docs/phasen/phase-2-ergebnis.md), [Phase 5](docs/phasen/phase-5-ergebnis.md) |
+| Alles läuft ohne Internet und ist im Virtual-Time-Modus reproduzierbar | erfüllt | [Phase 5](docs/phasen/phase-5-ergebnis.md) |
+| Tests prüfen genau diese Punkte automatisch | erfüllt | `tests/test_phase5_acceptance.py` |
+| Bildschirm mit Karte, Aufgabenliste und Logbuch | erfüllt | [Phase 4](docs/phasen/phase-4-ergebnis.md) |
+| Erlaubnis bei riskanten Schritten | erfüllt | [Phase 3](docs/phasen/phase-3-ergebnis.md) |
+
+## Was du wissen solltest, bevor du es jemandem zeigst
+
+- **In 33 von 100 Läufen mit Ausfall muss ein Mensch eingreifen.** 29-mal, weil die Ladung schon auf dem
+  ausgefallenen Roboter liegt (das löst keine Software), 4-mal, weil der Roboter im Abholort selbst
+  liegen bleibt. Kein einziger Eingriff geht auf eine Entscheidung des Einsatzleiters zurück.
+- **"Temperatur 0 und fester Seed" macht das Sprachmodell nicht reproduzierbar.** Gemessen: 29 von 30
+  Antworten gleich bei zweiter Anfrage. Reproduzierbar ist Tally nur über gespeicherte Antworten. Tests,
+  Virtual-Time-Modus und aufgezeichnete Sitzungen nutzen ausschließlich diese.
+- **Das Sprachmodell wurde nur auf CPU gemessen** (rund 18 s je Ziel). Auf der RTX 3060 Ti oder einem Jetson
+  ist nichts gemessen.
+- **Nur unter Linux entwickelt und gemessen.** Windows und Jetson sind ungetestet.
+- **Angelehnt an VDA 5050 Version 3.0.0, nicht konform oder zertifiziert.** Die Nachrichten bestehen die
+  offiziellen Schemas; ein echter MQTT-Vermittler, die Selbstauskunft der Roboter und die stufenweise
+  Freigabe fehlen.
+- **Zwei vorab festgelegte Kriterien sind verfehlt** und bleiben als solche in den Tests stehen: Neuvergabe
+  binnen 2 Sekunden (Phase 2) und gleiche Modell-Antwort bei Wiederholung (Phase 3). Ein drittes ist wörtlich
+  verfehlt (Phase 4, Adressen im gebauten Bildschirm).
 
 ## Ausprobieren
 
-Voraussetzung: [uv](https://docs.astral.sh/uv/) (installiert Python 3.12 und alle Pakete selbst).
+Voraussetzung: [uv](https://docs.astral.sh/uv/). Es installiert Python 3.12 und alle Pakete selbst.
 
 ```bash
 uv sync
 ```
 
+### Leitstand im Browser
+
+Ohne Sprachmodell, mit gespeicherten Antworten:
+
+```bash
+uv run tally serve --wiedergabe
+```
+
+Dann `http://127.0.0.1:8765` öffnen und zum Beispiel `Halle 2 bis heute Abend leer räumen` eingeben. In diesem
+Modus gehen genau die aufgezeichneten Sätze (siehe `src/tally/planner/data/`), solange noch keine Kiste bewegt
+wurde.
+
+Mit eigenem Sprachmodell: [Ollama](https://ollama.com) installieren, einmal mit Internet das Modell laden,
+danach läuft alles offline.
+
+```bash
+ollama pull qwen3:8b
+```
+
+```bash
+uv run tally serve
+```
+
+Für kleine Rechner wie einen Jetson: `--modell qwen3:4b`. Die Flotte der Abnahme (zwei Kontroll-Roboter)
+bekommst du mit `--flotte abnahme`.
+
+### Demo im Terminal
+
 ```bash
 uv run tally demo --seed 7
 ```
 
-Die Demo räumt Halle 2 ins Lager. Ein Roboter fällt unterwegs aus. Ausgegeben werden die Karte zu drei
-Zeitpunkten, das vollständige Logbuch und eine Zusammenfassung. Gleicher Startwert ergibt denselben Lauf.
+Räumt Halle 2 ins Lager, ein Roboter fällt unterwegs aus. Ausgegeben werden Karte, Logbuch und
+Zusammenfassung. Gleicher Startwert ergibt denselben Lauf.
+
+### Eine Sitzung nachspielen
+
+Im laufenden Leitstand `http://127.0.0.1:8765/api/sitzung` als Datei speichern, dann:
 
 ```bash
-uv run tally demo --ausfall atlas-2@60:fatal
+uv run tally replay sitzung.json
 ```
 
-Damit legst du den Ausfall selbst fest (Roboter, Sekunde, `silent` oder `fatal`).
+Das spielt die Sitzung ohne Wartezeit und ohne Sprachmodell nach und vergleicht den Fingerabdruck.
 
 ## Phasen
 
-Vor jeder Phase werden Hypothesen und Erfolgskriterien schriftlich festgelegt, danach das Ergebnis ehrlich
-dokumentiert, auch wenn es negativ ist.
+Vor jeder Phase wurden Hypothesen und Erfolgskriterien schriftlich festgelegt und committet, danach das
+Ergebnis dokumentiert, auch wo es negativ war.
 
-| Phase | Inhalt | Vorab-Festlegung | Ergebnis |
+| Phase | Inhalt | Vorab | Ergebnis |
 |---|---|---|---|
-| 0 Fundament | Künstliche Uhr aus Kortyn als Paket `simclock` herauslösen | [vorab](docs/phasen/phase-0-vorab.md) | [Ergebnis](docs/phasen/phase-0-ergebnis.md): 4 von 4 bestätigt |
-| 1 Welt | Karte, 5 Roboter, 2 Menschen, Nachrichten angelehnt an VDA 5050 3.0.0 | [vorab](docs/phasen/phase-1-vorab.md) | [Ergebnis](docs/phasen/phase-1-ergebnis.md): 6 von 6 bestätigt |
-| 2 Einsatzleiter | Zuteilung, Ausfallerkennung, Neuvergabe, Logbuch | [vorab](docs/phasen/phase-2-vorab.md) | [Ergebnis](docs/phasen/phase-2-ergebnis.md): 5 bestätigt, 1 zur Hälfte widerlegt |
-| 2b Nachbesserung | Zweite Zufahrt je Stellplatz, Vorrang für verwaiste Aufgaben | [vorab](docs/phasen/phase-2b-vorab.md) | [Ergebnis](docs/phasen/phase-2b-ergebnis.md): 6 von 6 bestätigt; Eingriffe durch Menschen 62 → 55 von 100 |
-| 3 Sprache | Ziel in normaler Sprache zerlegen (lokales Modell über Ollama), Erlaubnis bei riskanten Schritten | offen | offen |
-| 4 Bildschirm | Karte, Aufgabenliste, Logbuch | offen | offen |
-| 5 Abnahme | Ein Test je MVP-Kriterium, Beweis für Offline-Betrieb | offen | offen |
+| 0 Fundament | Künstliche Uhr aus Kortyn als Paket `simclock` herauslösen | [vorab](docs/phasen/phase-0-vorab.md) | [4 von 4 bestätigt](docs/phasen/phase-0-ergebnis.md) |
+| 1 Welt | Karte, 5 Roboter, 2 Menschen, Nachrichten angelehnt an VDA 5050 3.0.0 | [vorab](docs/phasen/phase-1-vorab.md) | [6 von 6 bestätigt](docs/phasen/phase-1-ergebnis.md) |
+| 2 Einsatzleiter | Zuteilung, Ausfallerkennung, Neuvergabe, Logbuch | [vorab](docs/phasen/phase-2-vorab.md) | [5 bestätigt, 1 zur Hälfte widerlegt](docs/phasen/phase-2-ergebnis.md) |
+| 2b Nachbesserung | Zweite Zufahrt je Stellplatz, Vorrang für verwaiste Aufgaben | [vorab](docs/phasen/phase-2b-vorab.md) | [6 von 6 bestätigt](docs/phasen/phase-2b-ergebnis.md) |
+| 3 Sprache | Ziel in normaler Sprache (lokales Modell über Ollama), Erlaubnis | [vorab](docs/phasen/phase-3-vorab.md) | [5 bestätigt, 1 zur Hälfte widerlegt](docs/phasen/phase-3-ergebnis.md) |
+| 4 Bildschirm | Karte, Aufgabenliste, Logbuch, Erlaubnis im Browser | [vorab](docs/phasen/phase-4-vorab.md) | [4 bestätigt, 1 zur Hälfte wörtlich verfehlt](docs/phasen/phase-4-ergebnis.md) |
+| 5 Abnahme | Die sechs Punkte des Auftrags, je ein Test | [vorab](docs/phasen/phase-5-vorab.md) | [alle 6 erfüllt](docs/phasen/phase-5-ergebnis.md) |
 
-## Aufbau
+Die Regel für die Kennzahl "Eingriffe durch Menschen" steht in
+[docs/kennzahl-eingriffe.md](docs/kennzahl-eingriffe.md).
+
+## Wie es gebaut ist
+
+```
+Mensch ──Satz──▶ Sprachmodell ──Plan──▶ Prüfung ──Schritte──▶ Einsatzleiter ──Aufträge──▶ Roboter
+                 (lokal, Ollama)        (fester Code)         (fester Code)   ◀──Zustand──
+                                                                   │
+                                                                   ▼
+                                                    Logbuch · Aufgabenliste · Karte
+```
+
+- Das **Sprachmodell** übersetzt nur. Es wählt keine Roboter, plant keine Wege und kann keine Erlaubnis geben.
+- Der **Einsatzleiter** entscheidet nach festen Regeln, die sich nachrechnen lassen. Er sieht die Welt nur
+  über Nachrichten und kann nicht in die Simulation hineinschauen.
+- Die **Roboter** sprechen ausschließlich Nachrichten nach VDA 5050. Ein echter Roboter könnte ihren Platz
+  einnehmen.
 
 | Pfad | Inhalt |
 |---|---|
-| `packages/simclock/` | Künstliche Uhr (Discrete-Event-Simulation), herausgelöst aus Kortyn, ohne Abhängigkeiten. Siehe [README](packages/simclock/README.md). |
-| `src/tally/world/` | Karte und physische Welt der Simulation. |
-| `src/tally/vda5050/` | Nachrichten nach VDA 5050 3.0.0, mit den offiziellen Schemas. |
-| `src/tally/sim/` | Simulierte Roboter und Menschen, Ausfälle. |
-| `src/tally/dispatch/` | Der Einsatzleiter: Aufgaben, Zuteilung, Ausfallbehandlung, Logbuch. |
-| `src/tally/audit.py` | Unabhängiger Prüfer: rechnet aus dem Ereignisprotokoll nach. |
-| `src/tally/experiments/` | Messungen hinter den Phasen-Berichten. |
-| `docs/phasen/` | Vorab-Festlegungen und Ergebnisse je Phase. |
-| `docs/kortyn/` | Vorbereiteter, nicht angewendeter Patch, mit dem Kortyn später `simclock` nutzen könnte. |
+| `packages/simclock/` | Künstliche Uhr (Discrete-Event-Simulation), wortgleich aus Kortyn, ohne Abhängigkeiten. [README](packages/simclock/README.md) |
+| `src/tally/world/` | Karte und physische Welt der Simulation |
+| `src/tally/vda5050/` | Nachrichten nach VDA 5050 3.0.0, mit den offiziellen Schemas |
+| `src/tally/sim/` | Simulierte Roboter und Menschen, Ausfälle |
+| `src/tally/dispatch/` | Der Einsatzleiter: Aufgaben, Zuteilung, Ausfallbehandlung, Erlaubnis, Logbuch |
+| `src/tally/planner/` | Übersetzer für Ziele in normaler Sprache, gespeicherte Modell-Antworten |
+| `src/tally/web/` | Leitstand: lokaler Server und der gebaute Bildschirm |
+| `src/tally/audit.py` | Unabhängiger Prüfer: rechnet aus dem Ereignisprotokoll nach |
+| `src/tally/experiments/` | Messungen hinter den Phasen-Berichten |
+| `ui/` | Quelltext des Bildschirms (React, TypeScript, Vite) |
+| `docs/phasen/` | Vorab-Festlegungen, Ergebnisse und Rohdaten je Phase |
+| `docs/kortyn/` | Vorbereiteter, nicht angewendeter Patch, mit dem Kortyn später `simclock` nutzen könnte |
 
 ## Entwickeln
 
@@ -68,10 +150,17 @@ dokumentiert, auch wenn es negativ ist.
 uv run pytest
 ```
 
-Die Testsuite braucht rund 4,5 Minuten, weil die Abnahmetests je Phase 100 Läufe messen.
+Die Testsuite braucht rund 5,5 Minuten, weil die Abnahmetests je Phase 100 Läufe messen. Kein Test öffnet
+eine Netzwerkverbindung; der Browser-Test wird übersprungen, wo kein Browser installiert ist.
 
 ```bash
 uv run ruff check . && uv run ruff format --check . && uv run mypy
+```
+
+Am Bildschirm arbeiten (nur dafür braucht man Node und pnpm):
+
+```bash
+cd ui && pnpm install && pnpm build
 ```
 
 ## Wichtige Begriffe
@@ -79,14 +168,26 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy
 | Begriff | Bedeutung |
 |---|---|
 | Einsatzleiter | Das Programm, das die Flotte führt. Bei VDA 5050 heißt die Rolle *Leitsteuerung*. |
-| VDA 5050 | Offener Standard dafür, wie eine Leitsteuerung mit fahrenden Robotern verschiedener Marken redet. Tally ist daran angelehnt, nicht zertifiziert. |
+| VDA 5050 | Offener Standard dafür, wie eine Leitsteuerung mit fahrenden Robotern verschiedener Marken redet. |
+| Virtual-Time-Modus | Die Uhr springt von Ereignis zu Ereignis, statt echte Sekunden zu warten. Ein Tag läuft in Sekunden. |
 | Startwert (Seed) | Zahl, aus der aller "Zufall" berechnet wird. Gleicher Startwert ergibt exakt denselben Lauf. |
 | Ereignisprotokoll | Vollständige Liste von allem, was in einem Lauf passiert ist. Grundlage aller Prüfungen. |
+| Fingerabdruck | Prüfsumme (SHA-256) über Logbuch und Ereignisprotokoll. Gleich heißt: bitgleich derselbe Lauf. |
+| Gespeicherte Antwort (Kassette) | Aufgezeichnete Antwort des Sprachmodells auf genau eine Anfrage. |
 | Meldung | Der Einsatzleiter bittet einen Menschen einzugreifen, weil Roboter allein nicht weiterkommen. |
+| Erlaubnis | Vor riskanten Schritten fragt der Einsatzleiter; bis zum Ja fährt dafür nichts. |
+
+## Nächste Schritte nach dem MVP
+
+1. Auf dem Windows-PC mit RTX 3060 Ti starten und das Tempo des Sprachmodells messen.
+2. Bergungsaufgaben für Menschen (trifft die 29 nötigen Eingriffe: geführte Aufgabe statt bloßer Meldung).
+3. Blockierter Abholort (die 4 verbleibenden vermeidbaren Eingriffe).
+4. Echter MQTT-Vermittler und ein erster echter oder fremder VDA-5050-Simulator als Gegenstelle.
+5. Funkstörungen zwischen Leitstand und Robotern (das Störmodell liegt in Kortyn bereit).
 
 ## Verhältnis zu Kortyn
 
-[Kortyn](https://github.com/erithy25/Kortyn-Robotics) bleibt ein eigenes Forschungsprojekt und wird von Tally
+[Kortyn](https://github.com/erithy25/Kortyn-Robotics) bleibt ein eigenes Forschungsprojekt und wurde von Tally
 nicht verändert. Tally übernimmt daraus nur den Kern der künstlichen Uhr und die Arbeitsweise (Hypothesen
-vorab, ehrliche Reports). Kortyns Roboter-Simulation behandelt Roboterarme und ist für eine fahrende Flotte
+vorab, ehrliche Berichte). Kortyns Roboter-Simulation behandelt Roboterarme und ist für eine fahrende Flotte
 nicht verwendbar.
