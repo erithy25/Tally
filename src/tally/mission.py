@@ -46,6 +46,7 @@ def build_mission(
     fleet: Sequence[RobotSpec] = DEFAULT_FLEET,
     human_tasks: bool = True,
     relocation: bool = True,
+    prefer_relocated: bool = True,
     fremde: Sequence[RobotSpec] = (),
     state_timeout_s: float = 12.0,
     verhalten: Verhalten = Verhalten.SELBST,
@@ -61,8 +62,9 @@ def build_mission(
     ``prefer_orphans=False`` restore the map and the allocation rule of phase 2 (before/after comparisons).
     ``human_tasks=False`` restores the MVP's behaviour: a load on a dead robot is only reported, no person is
     given a task. ``relocation=False`` restores the behaviour up to phase 8: a crate in a pick-up bay a dead
-    robot blocks is only reported. ``verhalten`` says how the simulated people answer tasks (see
-    :class:`~tally.sim.human.Verhalten`).
+    robot blocks is only reported. ``prefer_relocated=False`` restores the rule of phase 9: a crate a person
+    carried out of a blocked bay waits in line like any other. ``verhalten`` says how the simulated people
+    answer tasks (see :class:`~tally.sim.human.Verhalten`).
 
     ``fremde`` are robots the dispatcher leads but the simulation does not contain: they live elsewhere
     and talk over a real broker (see :mod:`tally.mqtt.bruecke`). ``state_timeout_s`` is how long a robot may
@@ -92,6 +94,7 @@ def build_mission(
         prefer_orphans=prefer_orphans,
         human_tasks=human_tasks,
         relocation=relocation,
+        prefer_relocated=prefer_relocated,
         accept_timeout_s=accept_timeout_s,
         done_timeout_s=done_timeout_s,
     )

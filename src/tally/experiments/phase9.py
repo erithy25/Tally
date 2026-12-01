@@ -24,8 +24,10 @@ from tally.experiments.phase7 import _spread
 
 GESPERRT = "abholort_gesperrt"
 LADUNG = "ladung_auf_ausgefallenem_roboter"
+# ``prefer_relocated`` is off: priority for relocated crates came with phase 9b, and these set-ups keep
+# measuring what the report of phase 9 describes.
 AUFBAUTEN: dict[str, dict[str, Any]] = {
-    name: {**options, "relocation": True} for name, options in VORHER.items()
+    name: {**options, "relocation": True, "prefer_relocated": False} for name, options in VORHER.items()
 }
 
 

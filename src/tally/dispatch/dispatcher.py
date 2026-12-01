@@ -19,7 +19,7 @@ All rules are fixed and can be recomputed by hand:
   a guided task ("go there, take this, bring it there") and answers with "angenommen", "erledigt" or "geht
   nicht". "Geht nicht" and silence pass the task on to the next free person.
 * **Blocked pick-up bay.** A crate standing in a bay a dead robot lies in is carried by a person into the
-  neighbouring bay; from there a robot takes it as usual.
+  neighbouring bay; from there a robot takes it, and such a crate goes first like an orphaned task.
 * **Escalation.** Whatever cannot be done by a robot or a person any more is reported (``Meldung``).
 
 Every decision goes through the logbook first; orders and instant actions carry the number of the entry
@@ -151,6 +151,7 @@ class Dispatcher:
         prefer_orphans: bool = True,
         human_tasks: bool = True,
         relocation: bool = True,
+        prefer_relocated: bool = True,
         accept_timeout_s: float = 120.0,
         done_timeout_s: float = 900.0,
     ) -> None:
@@ -174,6 +175,8 @@ class Dispatcher:
         self.human_tasks = human_tasks  # False: a load on a dead robot is only reported (the MVP's behaviour)
         # False: a crate in a pick-up bay a dead robot blocks is only reported (the behaviour up to phase 8)
         self.relocation = relocation and human_tasks
+        # False: a crate a person carried out of a blocked bay queues like any other (the rule of phase 9)
+        self.prefer_relocated = prefer_relocated
         self.aufgaben_frueher: list[MenschAufgabe] = []  # finished tasks for people that a later one replaced
         self.accept_timeout_s = accept_timeout_s
         self.done_timeout_s = done_timeout_s
@@ -1225,6 +1228,11 @@ class Dispatcher:
         aufgabe.abgestellt_in = where
         self.board.change(task, TaskStatus.OFFEN, entry.seq)
 
+    def _was_relocated(self, task: Task) -> bool:
+        """A person has carried this task's crate out of a blocked pick-up bay."""
+        aufgabe = self.aufgaben.get(task.id)
+        return aufgabe is not None and aufgabe.art == UMLAGERN and aufgabe.status is AufgabeStatus.ERLEDIGT
+
     def _waits_for_a_person(self, task: Task) -> bool:
         aufgabe = self.aufgaben.get(task.id)
         return aufgabe is not None and aufgabe.offen
@@ -1338,7 +1346,10 @@ class Dispatcher:
                         continue
                     plan = self._plan(task, view, loaded=False)
                     if plan is not None:
-                        rank = 0 if self.prefer_orphans and task.earlier_robots else 1
+                        first = (self.prefer_orphans and bool(task.earlier_robots)) or (
+                            self.prefer_relocated and self._was_relocated(task)
+                        )
+                        rank = 0 if first else 1
                         options.append((rank, plan.eta_s, position, view.serial, task, view, plan))
             if not options:
                 return
@@ -1380,11 +1391,15 @@ class Dispatcher:
             before = self.robots[task.earlier_robots[-1]].name
             kind = EntryKind.NEUVERGABE
             text = f"{task.id} ({task.title}) neu vergeben an {view.name}, vorher {before}"
-            if self.prefer_orphans:
+            if self.prefer_relocated and self._was_relocated(task):
+                grund = f"umgelagerte Kisten Vorrang haben und {grund}"
+            elif self.prefer_orphans:
                 grund = f"verwaiste Aufgaben Vorrang haben und {grund}"
         else:
             kind = EntryKind.ZUTEILUNG
             text = f"{task.id} ({task.title}) geht an {view.name}"
+            if self.prefer_relocated and self._was_relocated(task):
+                grund = f"umgelagerte Kisten Vorrang haben und {grund}"
         entry = self.logbook.add(kind, text, grund=grund, robot=view.serial, task=task.id, data=data)
         task.drop_node = plan.drop_node
         self.board.change(task, TaskStatus.ZUGETEILT, entry.seq, robot=view.serial)

@@ -70,6 +70,7 @@ class Leitstand:
         bremse: bool = False,
         umlagern: bool = True,
         fremde: Sequence[RobotSpec] = (),
+        vorrang_umgelagert: bool = True,
     ) -> None:
         """``menschen`` says who answers the tasks given to people: ``"bildschirm"`` (the buttons on the
         screen; only the body is simulated) or ``"selbst"`` (the simulated people answer by themselves).
@@ -107,8 +108,10 @@ class Leitstand:
             state_timeout_s=FREMD_STATE_TIMEOUT_S if self.fremde else 12.0,
             human_tasks=aufgaben_fuer_menschen,
             relocation=self.umlagern,
+            prefer_relocated=vorrang_umgelagert,
             verhalten=verhalten,
         )
+        self.vorrang_umgelagert = vorrang_umgelagert
         self.lock = threading.RLock()
         self.tempo = 1.0
         self.pausiert = False
@@ -493,6 +496,7 @@ class Leitstand:
                 "menschen": self.menschen,
                 "aufgaben_fuer_menschen": self.aufgaben_fuer_menschen,
                 "umlagern": self.umlagern,
+                "vorrang_umgelagert": self.vorrang_umgelagert,
                 "fremde": [spec.serial_number for spec in self.fremde],
                 "ende_t": self.jetzt,
                 "eingaben": [dict(eingabe) for eingabe in self.eingaben],
@@ -517,6 +521,8 @@ def spiele_nach(sitzung: dict[str, Any]) -> Leitstand:
         aufgaben_fuer_menschen=version != 1 and bool(sitzung.get("aufgaben_fuer_menschen", True)),
         # recordings made before phase 9 have no such entry: then crates in a blocked bay were only reported
         umlagern=bool(sitzung.get("umlagern", False)),
+        # recordings made before phase 9b have no such entry: then relocated crates had no priority
+        vorrang_umgelagert=bool(sitzung.get("vorrang_umgelagert", False)),
     )
     for eingabe in sitzung["eingaben"]:
         leitstand.vor(float(eingabe["t"]))

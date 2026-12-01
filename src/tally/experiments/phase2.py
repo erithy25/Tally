@@ -180,6 +180,7 @@ def measure(
     human_tasks: bool = True,
     verhalten: str = "selbst",
     relocation: bool = True,
+    prefer_relocated: bool = True,
 ) -> dict[str, Any]:
     """Run one mission and return everything the criteria need.
 
@@ -198,6 +199,7 @@ def measure(
         goal=None if satz is not None else STANDARD_GOAL,
         human_tasks=human_tasks,
         relocation=relocation,
+        prefer_relocated=prefer_relocated,
         verhalten=Verhalten(verhalten),
     )
     if satz is not None:
